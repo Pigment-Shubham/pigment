@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.9.3
+- Screensaver: new "What changes" choice (wallpapers and colours, same style with new colours, or never change), so one style can keep changing colour.
+- Faster change times: 5 and 10 seconds.
+
 ## 3.9.1
 - Screensaver tab explains how to use the file as a real screensaver on Mac (WebViewScreenSaver) and Windows (Lively Wallpaper), both free.
 
