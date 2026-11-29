@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.12.2
+- Text size slider now changes only the text, not the whole page.
+
 ## 3.12.1
 - Text size slider in Customise (80% to 160%). Default is now a little bigger (112%).
 

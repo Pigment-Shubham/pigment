@@ -57,7 +57,7 @@ body.saving #cur{display:none}
     if (S.bFont === 'lilomon') root.style.removeProperty('--body'); else root.style.setProperty('--body', b[1]);
     root.style.setProperty('--sr', S.radius + 'px');
     let css = '@media(min-width:701px){.gal{grid-template-columns:repeat(auto-fill,minmax(' + S.cardMin + 'px,1fr))!important}}.gal{gap:' + S.gap + 'px!important}.card .cv{border-radius:' + S.radius + 'px!important}.lookpop,.cz section,.kbd>div{border-radius:' + Math.max(8, S.radius + 4) + 'px}';
-    if (S.tscale !== 100) css += 'html{zoom:' + (S.tscale / 100) + '}';
+    root.style.setProperty('--ts', (S.tscale / 100).toFixed(2));
     if (!S.lift) css += '.card:hover .cv{transform:none!important;box-shadow:0 0 0 2px var(--accent)!important}';
     if (S.gradH) css += '.h1,.h2{background:linear-gradient(90deg,var(--fg),var(--accent),var(--fg));background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent!important;animation:pgsh 9s linear infinite}';
     if (calm()) css += '.card{animation:none!important}.h1,.h2{animation:none!important}';
@@ -159,7 +159,7 @@ body.saving #cur{display:none}
     const s0 = sec('Presets', 'One tap sets a whole look. You can change anything after.'); { const w = document.createElement('div'); w.className = 'chips'; PRESETS.forEach(([n, o]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = n; b.onclick = () => { S = Object.assign({}, D, o); store(); apply(); initCustom(); toast(n + ' applied'); }; w.appendChild(b); }); s0.appendChild(w); }
 
     const sa = sec('Colours', 'The accent colour is used for buttons and highlights.'); colour(sa, 'Accent colour', 'accent', true); tog(sa, 'Gradient headings', 'gradH');
-    const sf = sec('Fonts'); range(sf, 'Text size (scales the whole page)', 'tscale', 80, 160, '%', 2); chips(sf, 'Headings', Object.keys(HF).map(k => [k, HF[k][0], HF[k][1]]), 'hFont'); chips(sf, 'Text', Object.keys(BF).map(k => [k, BF[k][0], BF[k][1]]), 'bFont');
+    const sf = sec('Fonts'); range(sf, 'Text size (text only)', 'tscale', 80, 160, '%', 2); chips(sf, 'Headings', Object.keys(HF).map(k => [k, HF[k][0], HF[k][1]]), 'hFont'); chips(sf, 'Text', Object.keys(BF).map(k => [k, BF[k][0], BF[k][1]]), 'bFont');
     const ss = sec('Shape and layout'); range(ss, 'Corner roundness', 'radius', 0, 40, ' px'); range(ss, 'Gap between wallpapers', 'gap', 6, 40, ' px'); range(ss, 'Wallpaper card size (computers)', 'cardMin', 150, 380, ' px'); range(ss, 'Film grain over the whole app', 'grain', 0, 100, '%');
     const sm = sec('Motion', 'How the app moves.'); chips(sm, 'Page change', [['none', 'None'], ['fade', 'Fade'], ['slide', 'Slide up'], ['zoom', 'Zoom']], 'trans'); range(sm, 'Page change speed (shorter is faster)', 'transMs', 120, 900, ' ms', 20); tog(sm, 'Lift cards on hover', 'lift'); tog(sm, 'Light that follows the mouse on cards', 'spot'); tog(sm, 'Buttons lean toward the mouse', 'magnet'); tog(sm, 'Calm mode (turns off most animation)', 'reduce');
     const sn = sec('Sounds', 'Small sounds when you tap things. They are made by your browser and are off by default.'); chips(sn, 'Click sound', [['off', 'Off'], ['click', 'Click'], ['pop', 'Pop'], ['soft', 'Soft'], ['tick', 'Tick'], ['chime', 'Chime']], 'sound', v => { if (v !== 'off') blip(v); }); range(sn, 'Volume', 'vol', 5, 100, '%');
