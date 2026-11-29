@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.11.0
+- New Customise tab with presets, Surprise me, and copy/paste of your settings (settings are also saved in your profile backup).
+- New cursor: a solid white dot inside a circle with a glow. Fully opaque, no trail. Change style (disc or ring), shape, colour (accent, white, rainbow, any colour), size, dot size, glow strength and spread, smoothness, grow-over-buttons, pulse and click ripple.
+- Accent colour picker, heading and text fonts, gradient headings, corner roundness, card size and gap, film grain.
+- Page transitions (fade, slide, zoom) with speed, optional click sounds (off by default), calm mode, and toggles for card hover effects.
+
 ## 3.10.0
 - Glowing custom cursor on computers: a soft glow that follows you with a trailing ring, colour-shifting sparks, click ripples, and it grows over buttons and cards. Text boxes keep the normal text cursor. Turn it off with "Cursor" in the footer.
 - Cards get a light spot that follows the mouse, and buttons and chips lean toward the pointer.

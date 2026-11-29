@@ -43,7 +43,7 @@ function searchHay(d) {
 (function () {
   function pgBackup() {
     let look = null; try { look = JSON.parse(localStorage.getItem('pigment.look') || 'null'); } catch (e) { }
-    saveBlob(new Blob([JSON.stringify({ app: 'pigment', profile: LS.get('pg_profile', null), saved: saved(), look: look, cols: LS.get('pg_cols', []) })], { type: 'application/json' }), 'pigment-backup.json'); LS.set('pg_lastbackup', Date.now()); toast('Backup saved. Keep that file somewhere safe.');
+    saveBlob(new Blob([JSON.stringify({ app: 'pigment', profile: LS.get('pg_profile', null), saved: saved(), look: look, cols: LS.get('pg_cols', []), custom: LS.get('pg_custom', null) })], { type: 'application/json' }), 'pigment-backup.json'); LS.set('pg_lastbackup', Date.now()); toast('Backup saved. Keep that file somewhere safe.');
   }
   const css = document.createElement('style'); css.textContent = '.bkn{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;border:1px solid var(--line);background:var(--soft);border-radius:18px;padding:12px 16px;margin:0 0 16px}.bkn span{flex:1;min-width:200px}'; document.head.appendChild(css);
   let hid = false; const is = initSaved; initSaved = function () {
