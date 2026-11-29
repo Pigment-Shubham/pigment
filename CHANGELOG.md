@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.14.1
+- Music tab works without Premium: paste a Spotify song, album or playlist link and it plays in Spotify's own player, with album art on the wallpaper and the wallpaper moving to the beat. The sign-in option stays for Premium accounts.
+
 ## 3.14.0
 - New Music tab: sign in with Spotify (your own free Spotify developer app, Premium needed to play) and play music inside Pigment. Search, playlists, play/pause, skip, seek and volume.
 - The album art shows on the wallpaper by itself, colours can follow the art, and the music wallpapers move to a steady beat while a song plays. Full screen button for use as a display.
