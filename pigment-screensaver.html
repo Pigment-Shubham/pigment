@@ -1757,7 +1757,7 @@ async function startAudio(kind) {
   if (!md || !(kind === 'sys' ? md.getDisplayMedia : md.getUserMedia)) { toast(kind === 'sys' ? 'This browser cannot share computer sound. Use Chrome or Edge on a computer.' : 'Microphone is not available here.'); return false; }
   try {
     const st = kind === 'sys' ? await md.getDisplayMedia({ video: true, audio: true }) : await md.getUserMedia({ audio: true });
-    if (!st.getAudioTracks().length) { st.getTracks().forEach(t => t.stop()); toast('No sound was shared. In the window that opens, choose a Chrome Tab (or Entire Screen on Windows) and tick "Share audio".'); return false; }
+    if (!st.getAudioTracks().length) { st.getTracks().forEach(t => t.stop()); const saf = /^((?!chrome|android|crios|edg).)*safari/i.test(navigator.userAgent); toast(saf ? 'Safari cannot share computer sound. Open the site in Chrome or Edge for this, or use Use microphone.' : 'No sound was shared. In the window that opens, choose a Chrome Tab (or Entire Screen on Windows) and tick "Share audio".'); return false; }
     const AC = window.AudioContext || window.webkitAudioContext, ac = new AC(), an = ac.createAnalyser(); an.fftSize = 256; an.smoothingTimeConstant = .72; ac.createMediaStreamSource(new MediaStream(st.getAudioTracks())).connect(an);
     MIC = { ac, st, an, kind, bins: new Uint8Array(an.frequencyBinCount) }; window.__aud = new Array(48).fill(0); st.getTracks().forEach(t => t.addEventListener('ended', () => { if (MIC && MIC.st === st) { stopMic(); toast('Stopped listening.'); document.dispatchEvent(new Event('pg-audio-off')); } })); return true;
   } catch (e) { toast(fr ? 'Claude blocks this on its own page. Open pigment-shubham.github.io/pigment instead.' : (kind === 'sys' ? 'Sharing was cancelled or blocked. Try again and pick a Chrome Tab or Entire Screen.' : 'Microphone is blocked. Click the padlock by the address bar, allow Microphone, then try again.')); return false; }
@@ -2479,7 +2479,7 @@ body.saving #cur{display:none}
 })();
 
 /* ---------- local profile (name + picture), version check ---------- */
-const APP_VERSION = '3.13.0';
+const APP_VERSION = '3.13.1';
 (function () {
   const btn = $('#authBtn'), av = $('#authView'), box = $('#authActs');
   let P = LS.get('pg_profile', null);
