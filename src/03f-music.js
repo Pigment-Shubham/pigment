@@ -23,8 +23,8 @@ function drawVinyl(ctx, w, h, d, t, o) {
   ctx.save(); ctx.translate(cx, cy); ctx.rotate(a * 9); ctx.fillStyle = '#0c0c10'; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fill();
   for (let r = R * .42; r < R * .97; r += R * .035) { ctx.strokeStyle = 'rgba(255,255,255,' + (.05 + .04 * Math.sin(r * .5)) + ')'; ctx.lineWidth = Math.max(1, R * .004); ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.stroke(); }
   const sh = ctx.createConicGradient ? ctx.createConicGradient(0, 0, 0) : null; if (sh) { sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(.08, 'rgba(255,255,255,.18)'); sh.addColorStop(.16, 'rgba(255,255,255,0)'); sh.addColorStop(.5, 'rgba(255,255,255,0)'); sh.addColorStop(.58, 'rgba(255,255,255,.18)'); sh.addColorStop(.66, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fill(); }
-  const lg = ctx.createLinearGradient(-R * .36, -R * .36, R * .36, R * .36); lg.addColorStop(0, C[2]); lg.addColorStop(.5, C[1]); lg.addColorStop(1, C[3]); ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(0, 0, R * .34, 0, 7); ctx.fill();
-  ctx.fillStyle = rgba(C[0], .85); for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(R * .2 * Math.cos(i * 2.094), R * .2 * Math.sin(i * 2.094), R * .035, 0, 7); ctx.fill(); }
+  const lg = ctx.createLinearGradient(-R * .36, -R * .36, R * .36, R * .36); lg.addColorStop(0, C[2]); lg.addColorStop(.5, C[1]); lg.addColorStop(1, C[3]); ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(0, 0, R * .34, 0, 7); ctx.fill(); if (window.__art && window.__art.width) { const im = window.__art, s = R * .68, k = Math.max(s / im.width, s / im.height); ctx.save(); ctx.beginPath(); ctx.arc(0, 0, R * .34, 0, 7); ctx.clip(); ctx.drawImage(im, -im.width * k / 2, -im.height * k / 2, im.width * k, im.height * k); ctx.restore(); }
+  ctx.fillStyle = rgba(C[0], .85); if (!window.__art) for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(R * .2 * Math.cos(i * 2.094), R * .2 * Math.sin(i * 2.094), R * .035, 0, 7); ctx.fill(); }
   ctx.fillStyle = C[0]; ctx.beginPath(); ctx.arc(0, 0, R * .035, 0, 7); ctx.fill(); ctx.restore();
   ctx.strokeStyle = mix(C[0], '#ffffff', .6); ctx.lineWidth = Math.max(3, R * .028); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(cx + R * 1.02, cy - R * .95); ctx.lineTo(cx + R * 1.02, cy - R * .2); ctx.lineTo(cx + R * .5, cy + R * .22); ctx.stroke(); ctx.fillStyle = C[4]; ctx.beginPath(); ctx.arc(cx + R * 1.02, cy - R * .95, R * .05, 0, 7); ctx.fill();
 }
@@ -90,4 +90,10 @@ function drawConstellation(ctx, w, h, d, t, o) {
   const L = m * .14; ctx.lineWidth = Math.max(1.5, m * .0012);
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const dd = Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]); if (dd < L) { ctx.strokeStyle = rgba(P[i][2], (1 - dd / L) * .6); ctx.beginPath(); ctx.moveTo(P[i][0], P[i][1]); ctx.lineTo(P[j][0], P[j][1]); ctx.stroke(); } }
   P.forEach(p => { const r = m * (.002 + p[3] * .005), gg = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], r * 4); gg.addColorStop(0, rgba(p[2], .5)); gg.addColorStop(1, rgba(p[2], 0)); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(p[0], p[1], r * 4, 0, 7); ctx.fill(); ctx.fillStyle = mix(p[2], '#ffffff', .5); ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 7); ctx.fill(); });
+}
+
+function drawArtCard(ctx, w, h) {
+  const im = window.__art; if (!im || !im.width) return; const p = w < h, s = Math.min(w, h) * (p ? .58 : .42), x = (w - s) / 2, y = (p ? h * .3 : h * .47) - s / 2, rad = s * .06;
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = s * .12; ctx.shadowOffsetY = s * .04; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.roundRect(x, y, s, s, rad); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, s, s, rad); ctx.clip(); const k = Math.max(s / im.width, s / im.height); ctx.drawImage(im, x + (s - im.width * k) / 2, y + (s - im.height * k) / 2, im.width * k, im.height * k); ctx.restore();
 }

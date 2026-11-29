@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.13.0
+- Music wallpapers (Equalizer, Pulse, Vinyl, Wave Beat) can now react to the sound your computer is playing, headphones included: "React to computer sound" (Chrome or Edge, you pick what to share and tick Share audio). The microphone option is still there.
+- Album art on all music wallpapers: upload a picture or find it by song and artist. It sits on the vinyl label, or as a cover card on the others. "Match colours" recolours the wallpaper from the art.
+
 ## 3.12.3
 - Clearer message when the microphone is blocked: inside Claude it points you to the website, elsewhere it says how to allow the microphone.
 
