@@ -165,7 +165,7 @@ function startMusic(getD) {
 async function startMic() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('Microphone is not available here. Open the app from your own site or file.'); return false; }
   try { const st = await navigator.mediaDevices.getUserMedia({ audio: true }), AC = window.AudioContext || window.webkitAudioContext, ac = new AC(), an = ac.createAnalyser(); an.fftSize = 256; an.smoothingTimeConstant = .72; ac.createMediaStreamSource(st).connect(an); MIC = { ac, st, an, bins: new Uint8Array(an.frequencyBinCount) }; window.__aud = new Array(48).fill(0); return true; }
-  catch (e) { toast('Microphone access was blocked.'); return false; }
+  catch (e) { let fr = false; try { fr = window.top !== window; } catch (x) { fr = true; } toast(fr ? 'Claude blocks the microphone on this page. Open pigment-shubham.github.io/pigment instead.' : 'Microphone is blocked. Click the padlock by the address bar, allow Microphone, then try again.'); return false; }
 }
 function startAnim(key, cv, getD, fps, o) { ANIM.set(key, { cv, getD, o, fps: fps || 30, t0: performance.now(), next: 0 }); if (!raf && !reduced) raf = requestAnimationFrame(tick); }
 function stopAnim(key) { ANIM.delete(key); }

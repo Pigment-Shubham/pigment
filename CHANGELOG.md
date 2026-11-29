@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.12.3
+- Clearer message when the microphone is blocked: inside Claude it points you to the website, elsewhere it says how to allow the microphone.
+
 ## 3.12.2
 - Text size slider now changes only the text, not the whole page.
 
