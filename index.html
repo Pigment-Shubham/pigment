@@ -2350,7 +2350,7 @@ body.saving #cur{display:none}
   let x = -100, y = -100, bx = x, by = y, gx = x, gy = y, seen = false, raf = 0, on = false;
   const ink = c => { try { return lum(/^#[0-9a-f]{6}$/i.test(c) ? c : '#ff6b4a') > .72 ? '#111114' : '#ffffff'; } catch (e) { return '#fff'; } };
   function cursorApply() {
-    on = fine && S.cursor; root.classList.toggle('cc', on); if (!on) { host.remove(); return; } if (!host.isConnected) document.body.appendChild(host);
+    on = false; root.classList.remove('cc'); host.remove(); return; if (!host.isConnected) document.body.appendChild(host);
     const acc = (getComputedStyle(root).getPropertyValue('--accent') || '#ff6b4a').trim(), col = S.cColor === 'white' ? '#ffffff' : S.cColor === 'custom' ? S.cCustom : acc;
     const sz = S.cSize, ds = Math.round(sz * S.cDot / 100), gs = Math.round(sz * (1.2 + S.cSpread / 40));
     host.style.setProperty('--cc', col); host.style.setProperty('--cb', col === '#ffffff' ? '#e6e6ec' : '#ffffff'); host.style.setProperty('--cd', S.cFill === 'solid' ? (S.cColor === 'white' ? '#111114' : '#ffffff') : '#ffffff'); host.style.setProperty('--cg', (S.cGlow / 100 * 26).toFixed(0) + 'px'); host.style.setProperty('--cgrow', (S.cGrow / 100).toFixed(2));
@@ -2436,16 +2436,6 @@ body.saving #cur{display:none}
 
     const s0 = sec('Presets', 'One tap sets a whole look. You can change anything after.'); { const w = document.createElement('div'); w.className = 'chips'; PRESETS.forEach(([n, o]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = n; b.onclick = () => { S = Object.assign({}, D, o); store(); apply(); initCustom(); toast(n + ' applied'); }; w.appendChild(b); }); s0.appendChild(w); }
 
-    const sc = sec('Cursor', fine ? 'Your mouse pointer. Try it by moving around this page.' : 'These settings only show on a computer with a mouse.');
-    tog(sc, 'Custom cursor', 'cursor');
-    chips(sc, 'Style', [['solid', 'Solid disc'], ['ring', 'Ring']], 'cFill');
-    chips(sc, 'Shape', [['circle', 'Circle'], ['squircle', 'Rounded square']], 'cShape');
-    { const [r] = row(sc, 'Colour'); const w = document.createElement('div'); w.className = 'sw'; [['accent', 'Match accent'], ['white', 'White'], ['rainbow', 'Rainbow']].forEach(([v, l]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (S.cColor === v ? ' on' : ''); b.textContent = l; b.onclick = () => set('cColor', v, true); w.appendChild(b); }); const ci = document.createElement('input'); ci.type = 'color'; ci.value = S.cCustom; ci.setAttribute('aria-label', 'Custom cursor colour'); ci.oninput = () => { S.cCustom = ci.value; S.cColor = 'custom'; store(); apply(); }; ci.onchange = () => initCustom(); w.appendChild(ci); if (S.cColor === 'custom') { const t = document.createElement('span'); t.style.color = 'var(--mute)'; t.textContent = 'Custom colour on'; w.appendChild(t); } r.appendChild(w); }
-    range(sc, 'Size', 'cSize', 16, 64, ' px'); range(sc, 'White dot size', 'cDot', 15, 70, '%'); range(sc, 'Glow strength', 'cGlow', 0, 100, '%'); range(sc, 'Glow spread', 'cSpread', 0, 100, '%');
-    range(sc, 'Smoothness (how much it lags behind)', 'cLag', 0, 100, '%'); range(sc, 'Grow over buttons', 'cGrow', 100, 260, '%');
-    tog(sc, 'Glow pulse', 'cPulse'); tog(sc, 'Click ripple', 'cRipple');
-    { const pv = document.createElement('div'); pv.className = 'czprev'; pv.textContent = 'Move your mouse here'; sc.appendChild(pv); }
-
     const sa = sec('Colours', 'The accent colour is used for buttons, highlights and the cursor.'); colour(sa, 'Accent colour', 'accent', true); tog(sa, 'Gradient headings', 'gradH');
     const sf = sec('Fonts'); chips(sf, 'Headings', Object.keys(HF).map(k => [k, HF[k][0], HF[k][1]]), 'hFont'); chips(sf, 'Text', Object.keys(BF).map(k => [k, BF[k][0], BF[k][1]]), 'bFont');
     const ss = sec('Shape and layout'); range(ss, 'Corner roundness', 'radius', 0, 40, ' px'); range(ss, 'Gap between wallpapers', 'gap', 6, 40, ' px'); range(ss, 'Wallpaper card size (computers)', 'cardMin', 150, 380, ' px'); range(ss, 'Film grain over the whole app', 'grain', 0, 100, '%');
@@ -2461,7 +2451,7 @@ body.saving #cur{display:none}
 })();
 
 /* ---------- local profile (name + picture), version check ---------- */
-const APP_VERSION = '3.11.0';
+const APP_VERSION = '3.11.1';
 (function () {
   const btn = $('#authBtn'), av = $('#authView'), box = $('#authActs');
   let P = LS.get('pg_profile', null);

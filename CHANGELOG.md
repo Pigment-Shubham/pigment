@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.11.1
+- Removed the custom cursor and its settings. The normal pointer is back. Everything else in Customise stays.
+
 ## 3.11.0
 - New Customise tab with presets, Surprise me, and copy/paste of your settings (settings are also saved in your profile backup).
 - New cursor: a solid white dot inside a circle with a glow. Fully opaque, no trail. Change style (disc or ring), shape, colour (accent, white, rainbow, any colour), size, dot size, glow strength and spread, smoothness, grow-over-buttons, pulse and click ripple.
