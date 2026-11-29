@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.14.2
+- Music tab: removed the Spotify sign-in (Premium) option. It is now just paste a Spotify link.
+
 ## 3.14.1
 - Music tab works without Premium: paste a Spotify song, album or playlist link and it plays in Spotify's own player, with album art on the wallpaper and the wallpaper moving to the beat. The sign-in option stays for Premium accounts.
 
