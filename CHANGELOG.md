@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.12.0
+- New default fonts: Shifty Notes for headings and Lilomon for text (built into the page, no download). Both stay changeable in Customise. Both fonts are personal-use licences from their designers.
+
 ## 3.11.1
 - Removed the custom cursor and its settings. The normal pointer is back. Everything else in Customise stays.
 
