@@ -1909,8 +1909,8 @@ function initHome() {
   { const l = saved().slice(-6).reverse(), fv = $('#favs'); fv.textContent = ''; if (l.length) { const cnt = {}; saved().forEach(d => { cnt[d.style] = (cnt[d.style] || 0) + 1; }); const top = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0][0], hd = document.createElement('div'); hd.className = 'head'; hd.innerHTML = '<div><div class="kick"></div><h2 class="h2" style="margin-top:8px">Your favourites</h2></div>'; $('.kick', hd).textContent = 'Most saved: ' + styleOf(top)[1]; const g = document.createElement('div'); g.className = 'gal'; l.forEach((d, i) => g.appendChild(card(d, 'phone', openView, i))); fv.append(hd, g); } }
   if (!$('#seasonGal').firstChild) { const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '', south = /^(Australia|Pacific\/Auckland|Africa\/Johannesburg|America\/(Sao_Paulo|Santiago|Argentina))/.test(tz), mo = new Date().getMonth(), sm = south ? (mo + 6) % 12 : mo, season = sm >= 2 && sm <= 4 ? 'Spring Blossom' : sm >= 5 && sm <= 7 ? 'Summer Mango' : sm >= 8 && sm <= 10 ? 'Autumn Harvest' : 'Winter Frost', pn = mo === 11 ? 'Holiday' : season, sg = $('#seasonGal'); $('#seasonKick').textContent = 'Right now · ' + pn; ['grain', 'aurora', 'bubbles', 'dunes', 'bloom', 'silk'].forEach((k, i) => { const d = ALL.find(a => a.style === k && a.pal === pn); if (d) sg.appendChild(card(d, 'phone', openView, i)); }); }
   $('#nBrowse').textContent = 'Browse ' + STYLES.length + ' styles'; $('#nStyles').textContent = STYLES.length + ' styles';
-  if ($('#mq').firstChild) { startAnim('hero', $('#heroCv'), () => heroD, 30); return; }
-  setHero(0); startAnim('hero', $('#heroCv'), () => heroD, 30); paintTo($('#heroCv'), heroD, 2);
+  if ($('#mq').firstChild) { startAnim('hero', $('#heroCv'), () => (window.__spHero && window.__beat ? window.__spHero : heroD), 30); return; }
+  setHero(0); startAnim('hero', $('#heroCv'), () => (window.__spHero && window.__beat ? window.__spHero : heroD), 30); paintTo($('#heroCv'), heroD, 2);
   $('#heroOpen').onclick = () => openView(heroD);
   const picks = ['grain-sorbet', 'silk-dusk', 'dunes-lagoon', 'halftone-candy', 'shapes-poster', 'grain-deep-sea', 'dunes-sand', 'silk-lilac', 'halftone-ember', 'shapes-mint', 'grain-moss', 'dunes-dusk'].map(byId), tr = $('#mq');
   for (let r = 0; r < 2; r++) picks.forEach(d => { const cv = makeCanvas(150, 325); enqueue(() => paintTo(cv, d, 2)); cv.onclick = () => openView(d); cv.style.cursor = 'pointer'; tr.appendChild(cv); });
@@ -2506,20 +2506,28 @@ body.saving #cur{display:none}
   let ifApi = null;
   function loadIframeApi() { return new Promise(res => { if (ifApi) return res(ifApi); window.onSpotifyIframeApiReady = a => { ifApi = a; res(a); }; const s = document.createElement('script'); s.src = 'https://open.spotify.com/embed/iframe-api/v1'; s.async = true; s.onerror = () => toast('Could not load the Spotify player.'); document.head.appendChild(s); }); }
   const LINK = /^https:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(track|album|playlist|episode)\/([A-Za-z0-9]+)/;
+  let ctrlRef = null, dockUri = '';
+  function closeDock() { try { ctrlRef && ctrlRef.destroy && ctrlRef.destroy(); } catch (e) { } ctrlRef = null; dockUri = ''; const d = $('#spdock'); if (d) d.remove(); st = null; window.__beat = null; window.__aud = null; window.__spHero = null; LS.set('pg_sp_link', ''); stopAnim('music'); }
+  function ensureDock() {
+    let d = $('#spdock'); if (d) return d; d = el('div'); d.id = 'spdock'; const hd = el('div', 'spdh'), t = el('b', null, 'Spotify'), mn = el('button', null, '–'), cl = el('button', null, '×'); mn.type = cl.type = 'button'; mn.setAttribute('aria-label', 'Minimise player'); cl.setAttribute('aria-label', 'Close player');
+    mn.onclick = () => d.classList.toggle('min'); cl.onclick = () => { closeDock(); if (location.hash === '#music') initMusic(); }; hd.append(t, mn, cl); const body = el('div', 'spdb'); d.append(hd, body); document.body.appendChild(d); return d;
+  }
   async function playLink(url, host) {
     const m = LINK.exec((url || '').trim()); if (!m) { toast('Paste a link that starts with https://open.spotify.com/'); return; }
-    LS.set('pg_sp_link', m[0]); try { const r = await fetch('https://open.spotify.com/oembed?url=' + encodeURIComponent(m[0])), j = await r.json(); if (okImg(j.thumbnail_url)) setArt(j.thumbnail_url); } catch (e) { toast('Could not fetch the album art. The player still works.'); }
-    host.textContent = ''; const c = el('div', 'spw'); host.appendChild(c);
-    D = Object.assign({}, byId('vinyl-midnight') || ALL.find(d => d.style === 'vinyl'), { id: 'spotify', name: 'Spotify', o: {} });
+    const uri = 'spotify:' + m[1] + ':' + m[2];
+    if (uri !== dockUri) { try { const r = await fetch('https://open.spotify.com/oembed?url=' + encodeURIComponent(m[0])), j = await r.json(); if (okImg(j.thumbnail_url)) setArt(j.thumbnail_url); } catch (e) { toast('Could not fetch the album art. The player still works.'); } }
+    LS.set('pg_sp_link', m[0]); host.textContent = ''; const c = el('div', 'spw'); host.appendChild(c);
+    if (!D) D = Object.assign({}, byId('vinyl-midnight') || ALL.find(d => d.style === 'vinyl'), { id: 'spotify', name: 'Spotify', o: {} }); window.__spHero = D;
     const stage = el('div', 'spstage'), cv = makeCanvas(1280, 800, 'spcv'); stage.appendChild(cv); c.appendChild(stage);
     const bar = el('div', 'chips'); [['vinyl', 'Vinyl'], ['eq', 'Equalizer'], ['pulse', 'Pulse'], ['wavebeat', 'Soundwave']].forEach(([k, l]) => { const b = el('button', 'chip' + (D.style === k ? ' on' : ''), l); b.type = 'button'; b.onclick = () => { D.style = k; D.colors = ALL.find(d => d.style === k).colors.slice(); if (auto) setTimeout(matchColours, 50); $$('.chip', bar).forEach(x => x.classList.toggle('on', x === b)); }; bar.appendChild(b); });
     const tools = el('div', 'acts'), fs = el('button', 'pill line sm', 'Full screen'); fs.type = 'button'; fs.onclick = () => { (stage.requestFullscreen || stage.webkitRequestFullscreen || (() => toast('Full screen is not available here.'))).call(stage); };
-    const au = el('button', 'pill line sm', 'Colours from art: on'); au.type = 'button'; au.onclick = () => { auto = !auto; au.textContent = 'Colours from art: ' + (auto ? 'on' : 'off'); if (auto) matchColours(); }; const ch = el('button', 'pill line sm', 'Change song'); ch.type = 'button'; ch.onclick = () => { LS.set('pg_sp_link', ''); stopAnim('music'); window.__beat = null; window.__aud = null; st = null; initMusic(); };
-    tools.append(fs, au, ch); c.append(bar, tools);
-    const box = el('div'); box.style.cssText = 'border-radius:16px;overflow:hidden'; const slot = el('div'); box.appendChild(slot); c.appendChild(box);
-    c.appendChild(el('p', 'sub', 'The wallpaper moves to a steady beat while the song plays. Free accounts hear previews unless signed in to Spotify in this browser. Album art comes from the link you pasted.'));
+    const au = el('button', 'pill line sm', 'Colours from art: ' + (auto ? 'on' : 'off')); au.type = 'button'; au.onclick = () => { auto = !auto; au.textContent = 'Colours from art: ' + (auto ? 'on' : 'off'); if (auto) matchColours(); }; const op = el('a', 'pill line sm', 'Open in Spotify'); op.href = m[0]; op.target = '_blank'; op.rel = 'noopener'; const ch = el('button', 'pill line sm', 'Change song'); ch.type = 'button'; ch.onclick = () => { closeDock(); initMusic(); };
+    tools.append(fs, au, op, ch); c.append(bar, tools);
+    c.appendChild(el('p', 'sub', 'The player is in the corner of the screen, so the music keeps going when you visit other pages. The wallpaper moves to a steady beat and shows the album art.'));
+    c.appendChild(el('p', 'sub', 'Only hearing 30-second previews? Spotify\'s player can only see your login if the browser allows it. Press "Open in Spotify" to play the full song there.'));
     startAnim('music', cv, () => D, 30, null); if (auto) setTimeout(matchColours, 900);
-    try { const api = await loadIframeApi(); api.createController(slot, { uri: 'spotify:' + m[1] + ':' + m[2], width: '100%', height: m[1] === 'track' || m[1] === 'episode' ? 152 : 352 }, ctrl => { ctrl.addListener('playback_update', e => { const d = e.data || {}; st = { paused: !!d.isPaused, pos: d.position || 0, dur: d.duration || 1, at: performance.now(), id: m[2] }; beatOn(); }); }); } catch (e) { toast('Could not start the player.'); }
+    if (uri === dockUri && $('#spdock')) return;
+    try { const dock = ensureDock(), slot = el('div'); const body = $('.spdb', dock); body.textContent = ''; body.appendChild(slot); dock.classList.remove('min'); const api = await loadIframeApi(); dockUri = uri; api.createController(slot, { uri, width: '100%', height: m[1] === 'track' || m[1] === 'episode' ? 152 : 352 }, ctrl => { ctrlRef = ctrl; ctrl.addListener('playback_update', e => { const d = e.data || {}; st = { paused: !!d.isPaused, pos: d.position || 0, dur: d.duration || 1, at: performance.now(), id: m[2] }; beatOn(); }); }); } catch (e) { toast('Could not start the player.'); }
   }
   function freeView(host) {
     const c = el('div', 'cz'); host.appendChild(c); const s = el('section'); c.appendChild(s); s.appendChild(el('h3', null, 'Paste a Spotify link'));
@@ -2531,13 +2539,13 @@ body.saving #cur{display:none}
     const lk = LS.get('pg_sp_link', ''); if (lk) playLink(lk, host); else freeView(host);
   };
   addEventListener('hashchange', () => { if (location.hash !== '#music') stopAnim('music'); });
-  const css = el('style'); css.textContent = '.spw{display:grid;gap:14px;max-width:900px}.spstage{background:#000;border-radius:24px;overflow:hidden;aspect-ratio:16/10}.spstage:fullscreen{border-radius:0;aspect-ratio:auto}.spcv{width:100%;height:100%;display:block;object-fit:cover}.spnp{display:grid;gap:10px;border:1px solid var(--line);border-radius:22px;padding:16px 18px;background:var(--card)}.spmeta{display:grid}.spmeta b{font:700 calc(20px*var(--ts,1))/1.2 var(--display)}.spmeta span{color:var(--mute)}.sprow{display:flex;gap:12px;align-items:center}.sprow input{flex:1;accent-color:var(--accent)}.spgate{display:grid;gap:8px;justify-items:start}.splist{display:grid;gap:6px}.sprowbtn{display:flex;gap:12px;align-items:center;text-align:left;padding:6px;border-radius:14px}.sprowbtn:hover{background:var(--soft)}.sprowbtn img{width:44px;height:44px;border-radius:8px;object-fit:cover;background:var(--soft)}.sprowbtn span{display:grid;min-width:0}.sprowbtn small{color:var(--mute)}'; document.head.appendChild(css);
+  const css = el('style'); css.textContent = '#spdock{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));width:min(360px,calc(100vw - 32px));z-index:42;background:var(--card);border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.28),0 0 0 1px var(--line);overflow:hidden}#spdock .spdh{display:flex;align-items:center;gap:6px;padding:8px 8px 8px 14px}#spdock .spdh b{flex:1}#spdock .spdh button{width:28px;height:28px;border-radius:50%;background:var(--soft);font-size:calc(18px*var(--ts,1));line-height:1}#spdock.min .spdb{display:none}#spdock iframe{display:block;border:0}.spw{display:grid;gap:14px;max-width:900px}.spstage{background:#000;border-radius:24px;overflow:hidden;aspect-ratio:16/10}.spstage:fullscreen{border-radius:0;aspect-ratio:auto}.spcv{width:100%;height:100%;display:block;object-fit:cover}.spnp{display:grid;gap:10px;border:1px solid var(--line);border-radius:22px;padding:16px 18px;background:var(--card)}.spmeta{display:grid}.spmeta b{font:700 calc(20px*var(--ts,1))/1.2 var(--display)}.spmeta span{color:var(--mute)}.sprow{display:flex;gap:12px;align-items:center}.sprow input{flex:1;accent-color:var(--accent)}.spgate{display:grid;gap:8px;justify-items:start}.splist{display:grid;gap:6px}.sprowbtn{display:flex;gap:12px;align-items:center;text-align:left;padding:6px;border-radius:14px}.sprowbtn:hover{background:var(--soft)}.sprowbtn img{width:44px;height:44px;border-radius:8px;object-fit:cover;background:var(--soft)}.sprowbtn span{display:grid;min-width:0}.sprowbtn small{color:var(--mute)}'; document.head.appendChild(css);
 
   if (location.hash === '#music') route();
 })();
 
 /* ---------- local profile (name + picture), version check ---------- */
-const APP_VERSION = '3.14.2';
+const APP_VERSION = '3.14.3';
 (function () {
   const btn = $('#authBtn'), av = $('#authView'), box = $('#authActs');
   let P = LS.get('pg_profile', null);
