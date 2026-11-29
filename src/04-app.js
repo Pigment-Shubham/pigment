@@ -182,7 +182,7 @@ function startAnim(key, cv, getD, fps, o) { ANIM.set(key, { cv, getD, o, fps: fp
 function stopAnim(key) { ANIM.delete(key); }
 function tick(now) {
   raf = 0; if (!ANIM.size) return;
-  if (MIC) { MIC.an.getByteFrequencyData(MIC.bins); const A = window.__aud, nb = MIC.bins.length * .6; for (let i = 0; i < 48; i++) A[i] = Math.min(1, MIC.bins[Math.floor(i / 48 * nb)] / 200); }
+  if (!MIC && window.__beat) window.__beat(); if (MIC) { MIC.an.getByteFrequencyData(MIC.bins); const A = window.__aud, nb = MIC.bins.length * .6; for (let i = 0; i < 48; i++) A[i] = Math.min(1, MIC.bins[Math.floor(i / 48 * nb)] / 200); }
   ANIM.forEach(a => { if (now < a.next || !document.body.contains(a.cv)) return; a.next = now + 1000 / (LITE ? Math.min(a.fps, 12) : a.fps); const d = a.getD(); if (styleOf(d.style)[3]) paintTo(a.cv, d, (now - a.t0) / 1000 + 2, a.o); });
   raf = requestAnimationFrame(tick);
 }
@@ -363,12 +363,12 @@ $('#stDl').onclick = () => download(stD(), ST.dev, $('#stSize').value); if (TOUC
 $('#surprise').onclick = () => { const live = ALL.filter(a => styleOf(a.style)[3]), pl = PALS[Math.floor(Math.random() * PALS.length)], b = live[Math.floor(Math.random() * live.length)]; openView(Object.assign({}, b, { colors: pl[1].slice(), seed: Math.floor(Math.random() * 9000) + 1, name: pl[0] + ' ' + styleOf(b.style)[1], o: {} })); };
 { const ft = $('#footNote'), lb = document.createElement('button'); lb.className = 'authlink'; const sync = () => { lb.textContent = 'Battery saver: ' + (LITE ? 'on' : 'off'); }; sync(); lb.onclick = () => { LITE = !LITE; LS.set('pg_lite', LITE); sync(); toast(LITE ? 'Battery saver on: animations run gently.' : 'Battery saver off.'); }; ft.after(lb); }
 /* ---------- router ---------- */
-const PAGES = ['home', 'browse', 'studio', 'saved', 'setup', 'saver', 'custom'];
+const PAGES = ['home', 'browse', 'studio', 'saved', 'setup', 'saver', 'music', 'custom'];
 function route() {
   let h = location.hash.slice(1); const shared = /^d-/.test(h) ? decodeDesign(h) : null; if (!PAGES.includes(h)) h = 'home';
   PAGES.forEach(p => { $('#p-' + p).hidden = p !== h; }); $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.p === h));
   ['hero', 'studio'].forEach(stopAnim);
-  if (h === 'home') initHome(); else if (h === 'browse') initBrowse(); else if (h === 'studio') buildStudio(); else if (h === 'setup') initSetup(); else if (h === 'saver') { if (window.initSaver) initSaver(); } else if (h === 'custom') { if (window.initCustom) initCustom(); } else initSaved();
+  if (h === 'home') initHome(); else if (h === 'browse') initBrowse(); else if (h === 'studio') buildStudio(); else if (h === 'setup') initSetup(); else if (h === 'saver') { if (window.initSaver) initSaver(); } else if (h === 'music') { if (window.initMusic) initMusic(); } else if (h === 'custom') { if (window.initCustom) initCustom(); } else initSaved();
   if (shared) openView(shared);
 }
 window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });

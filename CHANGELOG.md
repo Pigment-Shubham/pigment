@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.14.0
+- New Music tab: sign in with Spotify (your own free Spotify developer app, Premium needed to play) and play music inside Pigment. Search, playlists, play/pause, skip, seek and volume.
+- The album art shows on the wallpaper by itself, colours can follow the art, and the music wallpapers move to a steady beat while a song plays. Full screen button for use as a display.
+
 ## 3.13.1
 - Safari now gets a clear message that it cannot share computer sound, instead of silently doing nothing.
 
