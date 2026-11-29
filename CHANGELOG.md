@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.10.0
+- Glowing custom cursor on computers: a soft glow that follows you with a trailing ring, colour-shifting sparks, click ripples, and it grows over buttons and cards. Text boxes keep the normal text cursor. Turn it off with "Cursor" in the footer.
+- Cards get a light spot that follows the mouse, and buttons and chips lean toward the pointer.
+
 ## 3.9.3
 - Screensaver: new "What changes" choice (wallpapers and colours, same style with new colours, or never change), so one style can keep changing colour.
 - Faster change times: 5 and 10 seconds.
