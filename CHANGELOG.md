@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.12.1
+- Text size slider in Customise (80% to 160%). Default is now a little bigger (112%).
+
 ## 3.12.0
 - New default fonts: Shifty Notes for headings and Lilomon for text (built into the page, no download). Both stay changeable in Customise. Both fonts are personal-use licences from their designers.
 
