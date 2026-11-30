@@ -2614,9 +2614,30 @@ body.saving #cur{display:none}
     s.appendChild(el('p', 'sub', 'In Spotify, open a song, album or playlist, choose Share, then Copy link, and paste it here. It plays in Spotify\'s own player and your wallpaper shows the album art and moves to the beat.'));
     const f = el('form', 'acts'), i = el('input'); i.placeholder = 'https://open.spotify.com/track/...'; i.setAttribute('aria-label', 'Spotify link'); i.style.cssText = 'flex:1;min-width:200px;padding:11px 16px;border:1px solid var(--line);border-radius:999px;font:inherit;background:transparent;color:var(--fg)'; const b = el('button', 'pill accent', 'Play'); b.type = 'submit'; f.append(i, b); s.appendChild(f); f.onsubmit = e => { e.preventDefault(); playLink(i.value, host); };
   }
+
+  /* ---------- wallpaper-only page for Lively (Windows) and Plash (Mac): pigment...#wall ---------- */
+  const WALLS = { wall: 'vinyl', 'wall-eq': 'eq', 'wall-pulse': 'pulse', 'wall-wave': 'wavebeat' };
+  function wallOff() { const v = $('#wallv'); if (v) v.remove(); stopAnim('wall'); document.documentElement.classList.remove('wallmode'); }
+  function wallOn() {
+    const key = WALLS[location.hash.slice(1)]; if (!key) return wallOff(); if ($('#wallv')) wallOff();
+    document.documentElement.classList.add('wallmode'); const v = el('div'); v.id = 'wallv'; const cv = makeCanvas(1920, 1080); v.appendChild(cv); document.body.appendChild(v);
+    const base = ALL.find(d => d.style === key); const WD = Object.assign({}, base, { id: 'wall', name: 'Music wall', o: {} }); D = WD; window.__spHero = null;
+    startAnim('wall', cv, () => WD, 30, null);
+    const A = () => window.__aud || (window.__aud = new Array(48).fill(0));
+    window.livelyAudioListener = arr => { try { const a = A(), n = arr.length; for (let i = 0; i < 48; i++) { let m = 0; for (let k = Math.floor(i * n / 48); k < Math.max(Math.floor(i * n / 48) + 1, Math.floor((i + 1) * n / 48)); k++) m = Math.max(m, arr[k] || 0); a[i] = Math.min(1, m * 1.5); } } catch (e) { } };
+    window.livelyCurrentTrack = data => { try { const t = typeof data === 'string' ? JSON.parse(data) : data; if (t && t.Thumbnail) { setArt(/^data:/.test(t.Thumbnail) ? t.Thumbnail : 'data:image/png;base64,' + t.Thumbnail); setTimeout(() => { try { if (window.__art && window.__art.width) WD.colors = paletteFromImage(window.__art); } catch (e) { } }, 700); } else { setArt(null); } } catch (e) { } };
+  }
+  const wcss = el('style'); wcss.textContent = 'html.wallmode,html.wallmode body{overflow:hidden;background:#000}html.wallmode body>*:not(#wallv){display:none!important}#wallv{position:fixed;inset:0;z-index:2147483000;background:#000}#wallv canvas{width:100%;height:100%;object-fit:cover;display:block}'; document.head.appendChild(wcss);
+  addEventListener('hashchange', wallOn);
+  function wallCard(host) {
+    const c = el('div', 'cz'); c.style.marginTop = '22px'; host.appendChild(c); const s = el('section'); c.appendChild(s); s.appendChild(el('h3', null, 'Use it as your desktop wallpaper'));
+    s.appendChild(el('p', 'sub', 'A menu-free page that shows only the music wallpaper. Windows: Lively Wallpaper can feed it your computer\'s sound and the current song\'s album art by itself (nothing to allow, headphones included). Mac: Plash shows it, but a Mac wallpaper app cannot hear your music, so it moves to a steady beat.'));
+    [['Vinyl', 'wall'], ['Equalizer', 'wall-eq'], ['Pulse', 'wall-pulse'], ['Soundwave', 'wall-wave']].forEach(([l, h]) => { const r = el('div', 'acts'), u = SITE + '#' + h, code = el('code', null, u); code.style.cssText = 'padding:6px 10px;border-radius:10px;background:var(--soft);word-break:break-all'; const cp = el('button', 'pill line sm', 'Copy ' + l); cp.type = 'button'; cp.onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => toast('Copied'), () => toast('Select and copy it by hand')); }; r.append(cp, code); s.appendChild(r); });
+    s.appendChild(el('p', 'sub', 'In Lively: Add Wallpaper, paste the address, press Open. In Plash: Add Website, paste the address.'));
+  }
   window.initMusic = function () {
     const host = $('#p-music'); host.textContent = ''; const head = el('div', 'head'); const d = el('div'); d.append(el('div', 'kick', 'Music'), el('h2', 'h2', 'Your music, on your wallpaper')); head.appendChild(d); host.appendChild(head);
-    const lk = LS.get('pg_sp_link', ''); if (signedIn()) playerView(host); else if (lk) playLink(lk, host); else { setupView(host); const sp = el('div'); sp.style.height = '22px'; host.appendChild(sp); freeView(host); }
+    const lk = LS.get('pg_sp_link', ''); if (signedIn()) playerView(host); else if (lk) playLink(lk, host); else { setupView(host); const sp = el('div'); sp.style.height = '22px'; host.appendChild(sp); freeView(host); } wallCard(host);
   };
   addEventListener('hashchange', () => { if (location.hash !== '#music') stopAnim('music'); });
   const css = el('style'); css.textContent = '#spdock{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));width:min(360px,calc(100vw - 32px));z-index:42;background:var(--card);border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.28),0 0 0 1px var(--line);overflow:hidden}#spdock .spdh{display:flex;align-items:center;gap:6px;padding:8px 8px 8px 14px}#spdock .spdh b{flex:1}#spdock .spdh button{width:28px;height:28px;border-radius:50%;background:var(--soft);font-size:calc(18px*var(--ts,1));line-height:1}#spdock.min .spdb,#spdock.min .spdhint{display:none}#spdock iframe{display:block;border:0}.spw{display:grid;gap:14px;max-width:900px}.spstage{background:#000;border-radius:24px;overflow:hidden;aspect-ratio:16/10}.spstage:fullscreen{border-radius:0;aspect-ratio:auto}.spcv{width:100%;height:100%;display:block;object-fit:cover}.spnp{display:grid;gap:10px;border:1px solid var(--line);border-radius:22px;padding:16px 18px;background:var(--card)}.spmeta{display:grid}.spmeta b{font:700 calc(20px*var(--ts,1))/1.2 var(--display)}.spmeta span{color:var(--mute)}.sprow{display:flex;gap:12px;align-items:center}.sprow input{flex:1;accent-color:var(--accent)}.spgate{display:grid;gap:8px;justify-items:start}.splist{display:grid;gap:6px}.sprowbtn{display:flex;gap:12px;align-items:center;text-align:left;padding:6px;border-radius:14px}.sprowbtn:hover{background:var(--soft)}.sprowbtn img{width:44px;height:44px;border-radius:8px;object-fit:cover;background:var(--soft)}.sprowbtn span{display:grid;min-width:0}.sprowbtn small{color:var(--mute)}'; document.head.appendChild(css);
@@ -2627,11 +2648,11 @@ body.saving #cur{display:none}
     const code = qs.get('code'); history.replaceState(null, '', location.pathname + '#music'); route();
     tokenReq({ grant_type: 'authorization_code', code, redirect_uri: redirect(), client_id: cid(), code_verifier: LS.get('pg_sp_v', '') }).then(() => toast('Signed in to Spotify')).catch(e => toast('Spotify sign-in failed: ' + e.message)).then(() => { LS.set('pg_sp_v', ''); route(); });
   } else if (qs.get('error')) { history.replaceState(null, '', location.pathname + '#music'); route(); }
-  if (location.hash === '#music') route();
+  if (WALLS[location.hash.slice(1)]) wallOn(); else if (location.hash === '#music') route();
 })();
 
 /* ---------- local profile (name + picture), version check ---------- */
-const APP_VERSION = '3.15.4';
+const APP_VERSION = '3.16.0';
 (function () {
   const btn = $('#authBtn'), av = $('#authView'), box = $('#authActs');
   let P = LS.get('pg_profile', null);

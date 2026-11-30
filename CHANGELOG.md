@@ -1,5 +1,7 @@
 # Changelog
 
+## 3.16.0 – menu-free #wall music wallpaper page for Lively and Plash (#wall, #wall-eq, #wall-pulse, #wall-wave), with Lively audio and album art hooks
+
 ## 3.15.4
 - Music: when Spotify refuses a free account (error 403), Pigment now explains why and shows the paste-a-link box instead of a broken search.
 
