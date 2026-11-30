@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.15.3
+- Corner Spotify player: tells you to press its play button, tries to start the song itself, and shows an "Open in Spotify" link if the player fails to load.
+
 ## 3.15.2
 - Spotify accounts without Premium: after signing in, search and your playlists still work. Picking a song or playlist plays it in Spotify's small player in the corner (no pasting links).
 
