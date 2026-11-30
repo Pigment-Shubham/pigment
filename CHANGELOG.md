@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.15.0
+- Spotify sign-in is back as the main option (Premium): full songs, search, your playlists, play/pause/skip/seek/volume, with album art on the wallpaper and the Home wallpaper following the music. The Client ID is built in. Paste-a-link stays for accounts without Premium.
+
 ## 3.14.3
 - The Spotify player now sits in the corner and keeps playing on every page. While it is open, the Home wallpaper shows the vinyl with the album art and moves to the beat.
 - Replaced the confusing preview note with a clearer one and an "Open in Spotify" button.
