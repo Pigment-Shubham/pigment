@@ -2481,7 +2481,8 @@ body.saving #cur{display:none}
 /* ---------- Music: sign in to Spotify, play inside Pigment, wallpaper + album art follow along ---------- */
 (function () {
   const SCOPE = 'streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state playlist-read-private';
-  const redirect = () => location.origin + location.pathname.replace(/index\.html$/, '');
+  const SITE = 'https://pigment-shubham.github.io/pigment/';
+  const redirect = () => (/github\.io$|^localhost$/.test(location.hostname) ? location.origin + location.pathname.replace(/index\.html$/, '') : SITE);
   const cid = () => LS.get('pg_sp_cid', '') || 'dc6027c2319742f3849f2b51d49564f5';
   const b64u = b => btoa(String.fromCharCode.apply(null, new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const inFrame = (() => { try { return window.top !== window; } catch (e) { return true; } })();
@@ -2549,7 +2550,7 @@ body.saving #cur{display:none}
     if (inFrame) s.appendChild(el('p', 'sub', 'This only works on the website, not inside Claude. Open pigment-shubham.github.io/pigment.'));
     const r = el('div', 'row'); r.appendChild(el('label', null, 'Spotify needs this exact address in your app\'s Redirect URIs (no #home on the end):'));
     const w = el('div', 'acts'), code = el('code', null, redirect()); code.style.cssText = 'padding:8px 12px;border-radius:12px;background:var(--soft);word-break:break-all'; const cp = el('button', 'pill line sm', 'Copy'); cp.type = 'button'; cp.onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(redirect()) : Promise.reject()).then(() => toast('Copied'), () => toast('Select and copy it by hand')); }; w.append(code, cp); r.appendChild(w);
-    const go = el('button', 'pill accent', 'Sign in with Spotify'); go.type = 'button'; go.onclick = () => { login().catch(() => toast('Could not start sign-in.')); }; r.appendChild(go);
+    const go = el('button', 'pill accent', 'Sign in with Spotify'); go.type = 'button'; go.onclick = () => { login().catch(() => toast('Could not start sign-in.')); }; if (inFrame) { const lk = el('a', 'pill accent', 'Open the Pigment website to sign in'); lk.href = SITE + '#music'; lk.target = '_blank'; lk.rel = 'noopener'; r.appendChild(lk); } else r.appendChild(go);
     const adv = el('details'); adv.appendChild(el('summary', null, 'Use a different Spotify app (Client ID)')); const i = el('input'); i.placeholder = 'Client ID'; i.value = cid(); i.setAttribute('aria-label', 'Spotify Client ID'); i.style.cssText = 'padding:10px 14px;border:1px solid var(--line);border-radius:999px;font:inherit;background:transparent;color:var(--fg);width:100%;margin-top:8px'; i.onchange = () => { const v = i.value.trim(); if (/^[a-f0-9]{32}$/i.test(v)) { LS.set('pg_sp_cid', v); toast('Client ID saved'); } else toast('That does not look like a Client ID.'); }; adv.appendChild(i); r.appendChild(adv); s.appendChild(r);
   }
   function playerView(host) {
@@ -2622,7 +2623,7 @@ body.saving #cur{display:none}
 })();
 
 /* ---------- local profile (name + picture), version check ---------- */
-const APP_VERSION = '3.15.0';
+const APP_VERSION = '3.15.1';
 (function () {
   const btn = $('#authBtn'), av = $('#authView'), box = $('#authActs');
   let P = LS.get('pg_profile', null);

@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.15.1
+- Music sign-in: inside Claude the page now shows the correct website address and a button that opens the real site, instead of Claude's own preview address.
+
 ## 3.15.0
 - Spotify sign-in is back as the main option (Premium): full songs, search, your playlists, play/pause/skip/seek/volume, with album art on the wallpaper and the Home wallpaper following the music. The Client ID is built in. Paste-a-link stays for accounts without Premium.
 
