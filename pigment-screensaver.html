@@ -2196,7 +2196,7 @@ function searchHay(d) {
 .saver .svbar{position:absolute;left:50%;bottom:max(24px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;opacity:0;transition:opacity .4s;pointer-events:none;background:rgba(17,17,20,.7);padding:10px 12px;border-radius:999px;backdrop-filter:blur(10px)}
 .saver.nobar .svbar,.saver.nobar .nm{display:none}.saver.show{cursor:default}.saver.show .svbar{opacity:1;pointer-events:auto}.saver .svbar .pill{color:#fff;border-color:#ffffff44}.saver .nm{position:absolute;left:24px;top:20px;color:#fff;font-size:calc(13px*var(--ts,1));opacity:0;transition:opacity .4s;text-shadow:0 1px 8px rgba(0,0,0,.5)}.saver.show .nm{opacity:.85}`;
   document.head.appendChild(css);
-  const DEF = { vibes: [], styles: [], mode: 'all', every: 30, pal: '', clock: 'time' };
+  const DEF = { vibes: [], styles: [], mode: 'all', every: 30, pal: '', clock: 'time', dim: 0 };
   const cfg = () => Object.assign({}, DEF, LS.get('pg_saver', {})), save = c => LS.set('pg_saver', c);
   const liveKeys = vibes => { const set = vibes.length ? new Set(VIBES.filter(v => vibes.includes(v[0])).flatMap(v => v[1].split(' '))) : null; return STYLES.filter(s => s[3] && s[0] !== 'custom' && (!set || set.has(s[0]))).map(s => s[0]); };
   function pick(c, force) { const keys = c.styles && c.styles.length ? c.styles.filter(x => styleOf(x)) : liveKeys(c.vibes), k = force || keys[Math.floor(Math.random() * keys.length)] || 'liquid', pl = c.pal ? PALS.find(p => p[0] === c.pal) : PALS[Math.floor(Math.random() * PALS.length)], st = styleOf(k); return { style: k, colors: (pl || PALS[0])[1].slice(), seed: Math.floor(Math.random() * 9000) + 1, name: (pl || PALS[0])[0] + ' ' + st[1], o: {} }; }
@@ -2211,7 +2211,7 @@ function searchHay(d) {
     const helpers = { clamp, h2r, r2h, rgba, mix, lum, ramp, rng, hash, vnoise, makeCanvas, grainTile, menuBand, cmdPath, softBg, rr, appleFont, pillScene }, styles = [...new Set(list.map(d => d.style))];
     const src = Object.entries(helpers).map(([n, f]) => { const t = f.toString(); return t.startsWith('function') ? t : 'const ' + n + ' = ' + t + ';'; }).join('\n') + '\n' + styles.map(k => styleOf(k)[2].toString()).join('\n');
     const map = '{' + styles.map(k => k + ':' + styleOf(k)[2].name).join(',') + '}', L = list.map(d => ({ style: d.style, colors: d.colors, seed: d.seed, o: Object.assign({ detail: 50, grain: 45 }, d.o || {}) }));
-    const run = `const FN = ${map}, L = ${JSON.stringify(L).replace(/</g, '\\u003c')}, EVERY = ${Math.max(4, c.every || 30)}, CLOCK = ${JSON.stringify(c.clock || 'time')}, C = [document.getElementById("a"), document.getElementById("b")], X = C.map(k => { k.width = 1920; k.height = 1080; return k.getContext("2d"); }), clk = document.getElementById("clk"), t0 = performance.now();
+    const run = `const FN = ${map}, L = ${JSON.stringify(L).replace(/</g, '\\u003c')}, EVERY = ${Math.max(4, c.every || 30)}, CLOCK = ${JSON.stringify(c.clock || 'time')}, DIM = ${+c.dim || 0}, C = [document.getElementById("a"), document.getElementById("b")], X = C.map(k => { k.width = 1920; k.height = 1080; return k.getContext("2d"); }), clk = document.getElementById("clk"), t0 = performance.now();
 let idx = 0, cur = 0, fade = 0, last = 0, nf = 0, acc = 0, lastMin = -1, pos = 0, T = null;
 function paint(k, i, now) { const d = L[((i % L.length) + L.length) % L.length], x = X[k], cv = C[k]; x.save(); FN[d.style](x, cv.width, cv.height, d, (now - t0) / 1000 + 2, d.o); x.restore(); }
 if (L.length > 1) setInterval(() => { const n = 1 - cur; idx++; paint(n, idx, performance.now()); C[n].style.opacity = 1; C[cur].style.opacity = 0; fade = performance.now() + 2300; cur = n; }, EVERY * 1000);
@@ -2221,8 +2221,9 @@ function clock() { if (CLOCK === "off") { clk.style.display = "none"; return; } 
   clk.style.color = Lm > .62 ? "#111114" : "#fff"; }
 setInterval(clock, 5000); setTimeout(clock, 50);
 function frame(now) { requestAnimationFrame(frame); if (now - last < 33) return; last = now; const ts = performance.now(); paint(cur, idx, now); if (now < fade) paint(1 - cur, idx - 1, now); if (nf < 20) { acc += performance.now() - ts; if (++nf === 20 && acc / 20 > 40) C.forEach(k => { k.width = 1280; k.height = 720; }); } }
-requestAnimationFrame(frame);`;
-    return '<!doctype html><html><head><meta charset="utf-8"><title>Pigment screensaver</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;overflow:hidden;background:#000;cursor:none}canvas{position:absolute;left:0;top:0;width:100vw;height:100vh;object-fit:cover;transition:opacity 2s}#clk{position:absolute;color:#fff;font:300 calc(80px*var(--ts,1)) -apple-system,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.02em;text-shadow:0 2px 30px rgba(0,0,0,.35);transition:left 1.2s,top 1.2s,color 1.2s;pointer-events:none;line-height:1}#clk small{display:block;font-size:.2em;font-weight:500;margin-top:.6em;opacity:.85}</style></head><body><canvas id="a"></canvas><canvas id="b" style="opacity:0"></canvas><div id="clk"></div><script>\nlet GRAIN = null;\n' + src + '\n' + run + '\n<\/script></body></html>';
+requestAnimationFrame(frame);
+const dm = document.getElementById("dm"); if (DIM) { const T0 = Date.now(); let woke = 0; const wake = () => { woke = Date.now(); dm.style.opacity = 0; }; ["mousemove", "keydown", "pointerdown"].forEach(e => addEventListener(e, wake)); setInterval(() => { const el = (Date.now() - Math.max(T0, woke)) / 60000; dm.style.opacity = el < DIM ? 0 : Math.min(1, (el - DIM) / 1); }, 2000); }`;
+    return '<!doctype html><html><head><meta charset="utf-8"><title>Pigment screensaver</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;overflow:hidden;background:#000;cursor:none}canvas{position:absolute;left:0;top:0;width:100vw;height:100vh;object-fit:cover;transition:opacity 2s}#clk{position:absolute;color:#fff;font:300 calc(80px*var(--ts,1)) -apple-system,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.02em;text-shadow:0 2px 30px rgba(0,0,0,.35);transition:left 1.2s,top 1.2s,color 1.2s;pointer-events:none;line-height:1}#clk small{display:block;font-size:.2em;font-weight:500;margin-top:.6em;opacity:.85}</style></head><body><canvas id="a"></canvas><canvas id="b" style="opacity:0"></canvas><div id="clk"></div><div id="dm" style="position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 20s linear"></div><script>\nlet GRAIN = null;\n' + src + '\n' + run + '\n<\/script></body></html>';
   }
 
   /* ---- the settings page ---- */
@@ -2238,6 +2239,7 @@ requestAnimationFrame(frame);`;
     chips(row('Which wallpapers', 'Pick one or more vibes, or leave on all moving wallpapers.'), [['', 'All moving']].concat(VIBES.filter(v => liveKeys([v[0]]).length).map(v => [v[0], v[0]])), v => v === '' ? !c.vibes.length : c.vibes.includes(v), v => { const x = cfg(); x.vibes = v === '' ? [] : (x.vibes.includes(v) ? x.vibes.filter(y => y !== v) : x.vibes.concat(v)); save(x); });
     chips(row('Change every'), [[5, '5 seconds'], [10, '10 seconds'], [15, '15 seconds'], [30, '30 seconds'], [60, '1 minute'], [300, '5 minutes']], v => c.every === v, v => { const x = cfg(); x.every = v; save(x); });
     chips(row('Clock'), [['off', 'Off'], ['time', 'Time'], ['date', 'Time and date']], v => c.clock === v, v => { const x = cfg(); x.clock = v; save(x); });
+    chips(row('Dim to black after', 'Slowly fades the screen to black so it is easier on your eyes. Press any key or move the mouse to bring it back.'), [[0, 'Never'], [10, '10 minutes'], [30, '30 minutes'], [60, '1 hour']], v => (c.dim || 0) === v, v => { const x = cfg(); x.dim = v; save(x); });
     { const r = row('Pick exact styles', 'Choose one or more styles. This overrides the vibes above. Leave empty to use the vibes.'); const w = document.createElement('div'); w.className = 'chips'; liveKeys([]).forEach(k => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (c.styles.includes(k) ? ' on' : ''); b.textContent = styleOf(k)[1]; b.onclick = () => { const x = cfg(); x.styles = x.styles.includes(k) ? x.styles.filter(y => y !== k) : x.styles.concat(k); save(x); const sy = scrollY; initSaver(); scrollTo(0, sy); }; w.appendChild(b); }); r.appendChild(w); }
     chips(row('What changes', 'Wallpapers and colours rotates through everything you picked. Same style, new colours keeps your first pick and only changes its colours. Never change keeps one wallpaper still on screen.'), [['all', 'Wallpapers and colours'], ['colours', 'Same style, new colours'], ['none', 'Never change']], v => (c.mode || (c.single ? 'none' : 'all')) === v, v => { const x = cfg(); x.mode = v; delete x.single; save(x); });
     const pr = row('Colours', 'Mix it up gives every wallpaper a different palette. If you pick one palette, the colours stay the same.'); const sel = document.createElement('select'); sel.className = 'pill line sm'; sel.setAttribute('aria-label', 'Palette'); [['', 'Mix it up']].concat(PALS.map(p => [p[0], p[0]])).forEach(([v, l]) => { const o = document.createElement('option'); o.value = v; o.textContent = l; sel.appendChild(o); }); sel.value = c.pal; sel.onchange = () => { const x = cfg(); x.pal = sel.value; save(x); initSaver(); }; sel.style.alignSelf = 'flex-start'; pr.appendChild(sel);
@@ -2289,8 +2291,11 @@ requestAnimationFrame(frame);`;
     cfgNow = cfg(); run = true; document.body.classList.add('saving'); ov.hidden = false; document.body.style.overflow = 'hidden'; size();
     cur = pick(cfgNow); front = cvA; back = cvB; front.style.opacity = 1; back.style.opacity = 0; paintOne(front, cur, 2); nm.textContent = cur.name; tStart = performance.now(); tNext = modeOf(cfgNow) === 'none' ? Infinity : tStart + cfgNow.every * 1000; nxt = null; lastMin = -1; showClock();
     if (ov.requestFullscreen) ov.requestFullscreen().catch(() => { }); try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { wl = l; }).catch(() => { }); } catch (e) { }
-    raf = requestAnimationFrame(loop); poke();
+    raf = requestAnimationFrame(loop); poke(); startDim();
   }
+  let dimEl = null, dimTm = null, dimWake = 0;
+  function startDim() { clearInterval(dimTm); if (!dimEl) { dimEl = document.createElement('div'); dimEl.style.cssText = 'position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 20s linear;z-index:5'; ov.appendChild(dimEl); } dimEl.style.opacity = 0; dimWake = Date.now(); const m = +cfgNow.dim || 0; if (!m) return; dimTm = setInterval(() => { if (!run) { clearInterval(dimTm); return; } dimEl.style.opacity = (Date.now() - dimWake) / 60000 < m ? 0 : 1; }, 2000); }
+  ['mousemove', 'keydown', 'pointerdown'].forEach(e => document.addEventListener(e, () => { dimWake = Date.now(); if (dimEl) dimEl.style.opacity = 0; }));
   function stopSaver() { if (!run) return; run = false; cancelAnimationFrame(raf); ov.hidden = true; document.body.classList.remove('saving'); document.body.style.overflow = ''; if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); try { if (wl) wl.release(); } catch (e) { } wl = null; }
   function poke() { ov.classList.add('show'); clearTimeout(hideT); hideT = setTimeout(() => ov.classList.remove('show'), 2800); }
   const toggleFs = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); else if (ov.requestFullscreen) ov.requestFullscreen().catch(() => { }); };
@@ -2654,8 +2659,39 @@ body.saving #cur{display:none}
   if (WALLS[location.hash.slice(1)]) wallOn(); else if (location.hash === '#music') route();
 })();
 
+/* ---------- extras: day and night live file, wallpaper wall ---------- */
+(function () {
+  /* 1. one live wallpaper that slowly turns from day to night with the computer's clock */
+  function dayNightHTML(d) {
+    let h = playlistHTML([d], 60);
+    const inj = 'const BASE = L[0].colors.slice(); function tone() { const n = new Date(), hr = n.getHours() + n.getMinutes() / 60, b = Math.cos((hr - 13) / 24 * 2 * Math.PI), k = Math.max(0, Math.min(.88, .35 - .65 * b)); L[0].colors = BASE.map((c, i) => mix(c, "#0a0b12", k * (i === 0 ? 1 : .7))); } tone(); setInterval(tone, 30000);\n';
+    const i = h.lastIndexOf('requestAnimationFrame(frame);'); if (i < 0) return h;
+    return h.slice(0, i) + inj + h.slice(i);
+  }
+  const _is = window.initSaved;
+  window.initSaved = function () {
+    _is(); const box = $('#plBox'); if (!box || TOUCH) return;
+    const b = document.createElement('button'); b.className = 'pill line sm'; b.textContent = 'Day and night file (.html)';
+    b.onclick = () => { const l = saved().filter(d => styleOf(d.style)[3]), d = l[0] || dailyPicks()[0]; saveBlob(new Blob([dayNightHTML(d)], { type: 'text/html' }), 'pigment-day-night-live.html'); toast('Brightens in the day and darkens at night' + (l[0] ? ' (using your newest saved live wallpaper)' : ' (using today\'s pick, since you have no saved live ones)')); };
+    box.appendChild(b);
+  };
+
+  /* 2. wallpaper wall: a screen full of live wallpapers; hover one to watch it move, click to open it */
+  PAGES.push('mosaic'); const sec = document.createElement('section'); sec.className = 'page'; sec.id = 'p-mosaic'; sec.hidden = true; $('#p-custom').after(sec);
+  const nv = document.createElement('a'); nv.href = '#mosaic'; nv.dataset.p = 'mosaic'; nv.textContent = 'Wall'; $('#nav a[data-p="saver"]').before(nv);
+  function initMosaic() {
+    sec.textContent = ''; const hd = document.createElement('div'); hd.className = 'head'; hd.innerHTML = '<div><div class="kick">Wall</div><h2 class="h2" style="margin-top:8px">A wall of moving wallpapers</h2></div>';
+    const act = document.createElement('div'); act.className = 'acts'; const sh = document.createElement('button'); sh.className = 'pill'; sh.type = 'button'; sh.textContent = 'Shuffle'; act.appendChild(sh); hd.appendChild(act); sec.appendChild(hd);
+    const gal = document.createElement('div'); gal.className = 'gal'; sec.appendChild(gal);
+    const fill = () => { gal.textContent = ''; const live = ALL.filter(a => styleOf(a.style)[3] && !/glass|tube|arches/i.test(a.style)), out = [], used = new Set(); while (out.length < 12 && used.size < live.length) { const a = live[Math.floor(Math.random() * live.length)]; if (used.has(a)) continue; used.add(a); out.push(a); } out.forEach((d, i) => gal.appendChild(card(d, 'desk', openView, i))); };
+    sh.onclick = fill; fill();
+  }
+  const go = () => { if (location.hash === '#mosaic') initMosaic(); };
+  addEventListener('hashchange', go); if (location.hash === '#mosaic') route(), go();
+})();
+
 /* ---------- local profile (name + picture), version check ---------- */
-const APP_VERSION = '3.16.2';
+const APP_VERSION = '3.17.0';
 (function () {
   const btn = $('#authBtn'), av = $('#authView'), box = $('#authActs');
   let P = LS.get('pg_profile', null);

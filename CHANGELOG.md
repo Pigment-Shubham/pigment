@@ -1,5 +1,7 @@
 # Changelog
 
+## 3.17.0 – Wall page of live wallpapers, day-and-night live file, screensaver dim-to-black option
+
 ## 3.16.2 – switch between Vinyl, Equalizer, Pulse and Soundwave on the #wall pages without stopping the music (buttons or keys 1-4)
 
 ## 3.16.1 – Listen to my music button on the #wall pages (Chrome tab-audio sharing)
