@@ -1,5 +1,7 @@
 # Changelog
 
+## 3.16.1 – Listen to my music button on the #wall pages (Chrome tab-audio sharing)
+
 ## 3.16.0 – menu-free #wall music wallpaper page for Lively and Plash (#wall, #wall-eq, #wall-pulse, #wall-wave), with Lively audio and album art hooks
 
 ## 3.15.4
