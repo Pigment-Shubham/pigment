@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.15.4
+- Music: when Spotify refuses a free account (error 403), Pigment now explains why and shows the paste-a-link box instead of a broken search.
+
 ## 3.15.3
 - Corner Spotify player: tells you to press its play button, tries to start the song itself, and shows an "Open in Spotify" link if the player fails to load.
 
