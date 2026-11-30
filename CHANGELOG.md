@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.15.2
+- Spotify accounts without Premium: after signing in, search and your playlists still work. Picking a song or playlist plays it in Spotify's small player in the corner (no pasting links).
+
 ## 3.15.1
 - Music sign-in: inside Claude the page now shows the correct website address and a button that opens the real site, instead of Claude's own preview address.
 

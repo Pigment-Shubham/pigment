@@ -2507,7 +2507,7 @@ body.saving #cur{display:none}
   }
 
   /* ---------- player ---------- */
-  let player = null, devId = null, st = null, lastTrack = '', ui = null, D = null, auto = true;
+  let freeMode = false, player = null, devId = null, st = null, lastTrack = '', ui = null, D = null, auto = true;
   const signedIn = () => !!(LS.get('pg_sp_tok', null) && cid());
   const bpmOf = id => { let h = 0; for (let i = 0; i < (id || '').length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return 84 + h % 48; };
   window.__beat = null;
@@ -2525,7 +2525,7 @@ body.saving #cur{display:none}
     player = new Spotify.Player({ name: 'Pigment', getOAuthToken: cb => { token().then(cb).catch(() => { }); }, volume: .8 });
     player.addListener('ready', ({ device_id }) => { devId = device_id; api('/me/player', { method: 'PUT', body: JSON.stringify({ device_ids: [device_id], play: false }) }).catch(() => { }); if (ui) ui.refresh(); });
     player.addListener('not_ready', () => { devId = null; if (ui) ui.refresh(); });
-    player.addListener('account_error', () => toast('Spotify Premium is needed to play inside Pigment.'));
+    player.addListener('account_error', () => { freeMode = true; if (ui) ui.refresh(); toast('No Premium, so songs will play in the small Spotify player instead.'); });
     player.addListener('authentication_error', () => toast('Spotify sign-in expired. Sign out and sign in again.'));
     player.addListener('initialization_error', () => toast('This browser cannot run the Spotify player.'));
     player.addListener('playback_error', e => toast('Spotify could not play that: ' + (e && e.message || 'error')));
@@ -2568,10 +2568,12 @@ body.saving #cur{display:none}
     const lib = el('div', 'cz'); lib.style.marginTop = '22px'; wrap.appendChild(lib); const s1 = el('section'); s1.appendChild(el('h3', null, 'Search')); const f = el('form', 'acts'), q = el('input'); q.placeholder = 'Song or artist'; q.setAttribute('aria-label', 'Search Spotify'); q.style.cssText = 'flex:1;min-width:160px;padding:10px 16px;border:1px solid var(--line);border-radius:999px;font:inherit;background:transparent;color:var(--fg)'; const sb = el('button', 'pill sm', 'Search'); sb.type = 'submit'; f.append(q, sb); const res = el('div', 'splist'); s1.append(f, res); lib.appendChild(s1);
     const s2 = el('section'); s2.appendChild(el('h3', null, 'Your playlists')); const pl = el('div', 'splist'); s2.appendChild(pl); lib.appendChild(s2);
     const row = (img, a, b, fn) => { const r = el('button', 'sprowbtn'); r.type = 'button'; const im = el('img'); im.alt = ''; if (okImg(img)) im.src = img; const t = el('span'); t.append(el('b', null, a), el('small', null, b)); r.append(im, t); r.onclick = fn; return r; };
-    f.onsubmit = async e => { e.preventDefault(); res.textContent = ''; const v = q.value.trim(); if (!v) return; try { const j = await api('/search?type=track&limit=8&q=' + encodeURIComponent(v)); (j.tracks.items || []).forEach(t => { const im = t.album.images; res.appendChild(row(im.length ? im[im.length - 1].url : '', t.name, t.artists.map(a => a.name).join(', '), () => playUris({ uris: [t.uri] }))); }); if (!res.firstChild) res.appendChild(el('p', 'sub', 'No results.')); } catch (x) { toast(x.message); } };
-    api('/me/playlists?limit=30').then(j => { (j.items || []).forEach(p => { if (!p) return; const im = p.images || []; pl.appendChild(row(im.length ? im[im.length - 1].url : '', p.name, (p.tracks && p.tracks.total != null ? p.tracks.total + ' songs' : ''), () => playUris({ context_uri: p.uri }))); }); if (!pl.firstChild) pl.appendChild(el('p', 'sub', 'No playlists found.')); }).catch(x => pl.appendChild(el('p', 'sub', 'Could not load playlists: ' + x.message)));
+    const choose = (uri, body, img) => { if (!freeMode) { playUris(body); return; } const m = /^spotify:(\w+):(\w+)$/.exec(uri); if (!m) return; if (okImg(img)) { setArt(img); if (auto) setTimeout(matchColours, 900); } openDock(m[1], m[2]); };
+    f.onsubmit = async e => { e.preventDefault(); res.textContent = ''; const v = q.value.trim(); if (!v) return; try { const j = await api('/search?type=track&limit=8&q=' + encodeURIComponent(v)); (j.tracks.items || []).forEach(t => { const im = t.album.images; res.appendChild(row(im.length ? im[im.length - 1].url : '', t.name, t.artists.map(a => a.name).join(', '), () => choose(t.uri, { uris: [t.uri] }, t.album.images[0] && t.album.images[0].url))); }); if (!res.firstChild) res.appendChild(el('p', 'sub', 'No results.')); } catch (x) { toast(x.message); } };
+    api('/me/playlists?limit=30').then(j => { (j.items || []).forEach(p => { if (!p) return; const im = p.images || []; pl.appendChild(row(im.length ? im[im.length - 1].url : '', p.name, (p.tracks && p.tracks.total != null ? p.tracks.total + ' songs' : ''), () => choose(p.uri, { context_uri: p.uri }, im[0] && im[0].url))); }); if (!pl.firstChild) pl.appendChild(el('p', 'sub', 'No playlists found.')); }).catch(x => pl.appendChild(el('p', 'sub', 'Could not load playlists: ' + x.message)));
     startAnim('music', cv, () => D, 30, null);
-    ui = { refresh() { gate.hidden = !!devId; sp.disabled = false; sp.textContent = 'Start Pigment player'; if (st) { tt.textContent = st.name; aa.textContent = st.artist; pp.textContent = st.paused ? 'Play' : 'Pause'; } else { pp.textContent = 'Play'; } }, tick() { if (!st) return; const p = st.paused ? st.pos : st.pos + (performance.now() - st.at); tm.textContent = fmt(p) + ' / ' + fmt(st.dur); if (!drag) pr.value = Math.min(1000, p / st.dur * 1000); } };
+    const fnote = el('p', 'sub', 'No Premium on this account, so songs play in Spotify\'s small player in the corner. Search and playlists still work. Safari may limit it to previews; Chrome or Firefox can play the full song when you are logged in to Spotify there.'); fnote.hidden = true; wrap.insertBefore(fnote, np); api('/me').then(me => { if (me && me.product && me.product !== 'premium') { freeMode = true; ui && ui.refresh(); } }).catch(() => { });
+    ui = { refresh() { gate.hidden = !!devId || freeMode; fnote.hidden = !freeMode; np.hidden = freeMode; if (freeMode) return;  sp.disabled = false; sp.textContent = 'Start Pigment player'; if (st) { tt.textContent = st.name; aa.textContent = st.artist; pp.textContent = st.paused ? 'Play' : 'Pause'; } else { pp.textContent = 'Play'; } }, tick() { if (!st) return; const p = st.paused ? st.pos : st.pos + (performance.now() - st.at); tm.textContent = fmt(p) + ' / ' + fmt(st.dur); if (!drag) pr.value = Math.min(1000, p / st.dur * 1000); } };
     ui.refresh(); if (!window.__spTimer) window.__spTimer = setInterval(() => { if (ui && !$('#p-music').hidden) ui.tick(); }, 400);
   }
 
@@ -2584,6 +2586,11 @@ body.saving #cur{display:none}
   function ensureDock() {
     let d = $('#spdock'); if (d) return d; d = el('div'); d.id = 'spdock'; const hd = el('div', 'spdh'), t = el('b', null, 'Spotify'), mn = el('button', null, '–'), cl = el('button', null, '×'); mn.type = cl.type = 'button'; mn.setAttribute('aria-label', 'Minimise player'); cl.setAttribute('aria-label', 'Close player');
     mn.onclick = () => d.classList.toggle('min'); cl.onclick = () => { closeDock(); if (location.hash === '#music') initMusic(); }; hd.append(t, mn, cl); const body = el('div', 'spdb'); d.append(hd, body); document.body.appendChild(d); return d;
+  }
+  async function openDock(type, id) {
+    const uri = 'spotify:' + type + ':' + id;
+    if (ctrlRef && ctrlRef.loadUri && $('#spdock')) { try { ctrlRef.loadUri(uri); dockUri = uri; ctrlRef.play && ctrlRef.play(); $('#spdock').classList.remove('min'); return; } catch (e) { } }
+    try { const dock = ensureDock(), slot = el('div'); const body = $('.spdb', dock); body.textContent = ''; body.appendChild(slot); dock.classList.remove('min'); const api = await loadIframeApi(); dockUri = uri; api.createController(slot, { uri, width: '100%', height: type === 'track' || type === 'episode' ? 152 : 352 }, ctrl => { ctrlRef = ctrl; ctrl.addListener('playback_update', e => { const d = e.data || {}; st = { paused: !!d.isPaused, pos: d.position || 0, dur: d.duration || 1, at: performance.now(), id }; beatOn(); }); }); } catch (e) { toast('Could not start the player.'); }
   }
   async function playLink(url, host) {
     const m = LINK.exec((url || '').trim()); if (!m) { toast('Paste a link that starts with https://open.spotify.com/'); return; }
@@ -2600,7 +2607,7 @@ body.saving #cur{display:none}
     c.appendChild(el('p', 'sub', 'Only hearing 30-second previews? Spotify\'s player can only see your login if the browser allows it. Press "Open in Spotify" to play the full song there.'));
     startAnim('music', cv, () => D, 30, null); if (auto) setTimeout(matchColours, 900);
     if (uri === dockUri && $('#spdock')) return;
-    try { const dock = ensureDock(), slot = el('div'); const body = $('.spdb', dock); body.textContent = ''; body.appendChild(slot); dock.classList.remove('min'); const api = await loadIframeApi(); dockUri = uri; api.createController(slot, { uri, width: '100%', height: m[1] === 'track' || m[1] === 'episode' ? 152 : 352 }, ctrl => { ctrlRef = ctrl; ctrl.addListener('playback_update', e => { const d = e.data || {}; st = { paused: !!d.isPaused, pos: d.position || 0, dur: d.duration || 1, at: performance.now(), id: m[2] }; beatOn(); }); }); } catch (e) { toast('Could not start the player.'); }
+    await openDock(m[1], m[2]);
   }
   function freeView(host) {
     const c = el('div', 'cz'); host.appendChild(c); const s = el('section'); c.appendChild(s); s.appendChild(el('h3', null, 'Or paste a Spotify link'));
@@ -2624,7 +2631,7 @@ body.saving #cur{display:none}
 })();
 
 /* ---------- local profile (name + picture), version check ---------- */
-const APP_VERSION = '3.15.1';
+const APP_VERSION = '3.15.2';
 (function () {
   const btn = $('#authBtn'), av = $('#authView'), box = $('#authActs');
   let P = LS.get('pg_profile', null);
