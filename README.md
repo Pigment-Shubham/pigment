@@ -11,7 +11,7 @@ Pigment draws every wallpaper from code, so there are no stock images. Pick a st
 ## What it does
 - **1,325 wallpapers** from 53 styles × 25 palettes. Browse shows one look per style. Vibes: Soft, Retro, Nature, Tech, Craft, Music, Scenes, Designer and Pigment.
 - **Live styles** that move: cinematic scenes (Moonlit Lake, Sunset Sea, Blossom Night, Fireworks, Warp Speed, Storm Hills), Liquid Satin, Aurora, Fireflies, Metaballs, Silk and more.
-- **Music-reactive** styles that react to a beat or your microphone.
+- **Music-style wallpapers** (equalizer, pulse, vinyl) that move to a steady beat.
 - **Studio** to make your own: colours, detail, grain, speed, text overlay, calm clock area, widget area, or build from your own photo's colours.
 - **Downloads:** 4K, iPhone and MacBook sizes, light + dark pairs, packs (zip), 16-second seamless loop videos (MP4), and live-wallpaper files for Plash (Mac) and Lively (Windows).
 - **AI wallpaper maker:** ask the assistant to invent something and it composes a one-off wallpaper.
