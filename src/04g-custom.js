@@ -1,16 +1,16 @@
 /* ---------- Customise: cursor, colours, fonts, shape, motion, sound ---------- */
 (function () {
   const root = document.documentElement;
-  const D = { accent: '', cursor: true, cSize: 26, cDot: 38, cFill: 'solid', cColor: 'accent', cCustom: '#ff6b4a', cGlow: 60, cSpread: 70, cLag: 30, cGrow: 170, cRipple: false, cPulse: true, cShape: 'circle', hFont: 'shifty', bFont: 'lilomon', fv: 2, tscale: 112, radius: 20, gap: 18, cardMin: 220, trans: 'fade', transMs: 320, spot: true, magnet: true, lift: true, grain: 0, gradH: false, sound: 'off', vol: 35, reduce: false };
-  const get = () => { const o = LS.get('pg_custom', {}) || {}; if (o.fv !== 2) { delete o.hFont; delete o.bFont; } return Object.assign({}, D, o); };
+  const D = { accent: '', cursor: true, cSize: 26, cDot: 38, cFill: 'solid', cColor: 'accent', cCustom: '#ff6b4a', cGlow: 60, cSpread: 70, cLag: 30, cGrow: 170, cRipple: false, cPulse: true, cShape: 'circle', hFont: 'bricolage', bFont: 'inter', fv: 3, tscale: 112, radius: 20, gap: 18, cardMin: 220, trans: 'fade', transMs: 320, spot: true, magnet: true, lift: true, grain: 0, gradH: false, sound: 'off', vol: 35, reduce: false };
+  const get = () => { const o = LS.get('pg_custom', {}) || {}; if (o.fv !== 3) { delete o.hFont; delete o.bFont; } return Object.assign({}, D, o); };
   let S = get();
   const store = () => LS.set('pg_custom', S);
   const fine = matchMedia('(pointer:fine)').matches && matchMedia('(hover:hover)').matches;
   const OSRED = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const calm = () => S.reduce || OSRED;
 
-  const HF = { shifty: ['Shifty Notes', '"Shifty Notes","Bricolage Grotesque",system-ui,sans-serif', null], bricolage: ['Bricolage Grotesque', '"Bricolage Grotesque","Arial Narrow",system-ui,sans-serif', null], space: ['Space Grotesk', '"Space Grotesk",system-ui,sans-serif', 'Space+Grotesk:wght@500;700'], fraunces: ['Fraunces', '"Fraunces",Georgia,serif', 'Fraunces:opsz,wght@9..144,600;9..144,800'], dmserif: ['DM Serif Display', '"DM Serif Display",Georgia,serif', 'DM+Serif+Display'], mono: ['JetBrains Mono', '"JetBrains Mono",ui-monospace,Menlo,monospace', 'JetBrains+Mono:wght@500;800'], rounded: ['Nunito', '"Nunito",system-ui,sans-serif', 'Nunito:wght@600;900'], system: ['System', 'system-ui,-apple-system,"Segoe UI",sans-serif', null] };
-  const BF = { lilomon: ['Lilomon', '"Lilomon","DM Sans",system-ui,sans-serif', null], dm: ['DM Sans', '"DM Sans",system-ui,-apple-system,sans-serif', null], inter: ['Inter', '"Inter",system-ui,sans-serif', 'Inter:wght@400;500;700'], serif: ['Source Serif', '"Source Serif 4",Georgia,serif', 'Source+Serif+4:wght@400;600'], mono: ['JetBrains Mono', '"JetBrains Mono",ui-monospace,Menlo,monospace', 'JetBrains+Mono:wght@400;700'], system: ['System', 'system-ui,-apple-system,"Segoe UI",sans-serif', null] };
+  const HF = { bricolage: ['Bricolage Grotesque', '"Bricolage Grotesque","Arial Narrow",system-ui,sans-serif', null], space: ['Space Grotesk', '"Space Grotesk",system-ui,sans-serif', 'Space+Grotesk:wght@500;700'], fraunces: ['Fraunces', '"Fraunces",Georgia,serif', 'Fraunces:opsz,wght@9..144,600;9..144,800'], dmserif: ['DM Serif Display', '"DM Serif Display",Georgia,serif', 'DM+Serif+Display'], mono: ['JetBrains Mono', '"JetBrains Mono",ui-monospace,Menlo,monospace', 'JetBrains+Mono:wght@500;800'], rounded: ['Nunito', '"Nunito",system-ui,sans-serif', 'Nunito:wght@600;900'], system: ['System', 'system-ui,-apple-system,"Segoe UI",sans-serif', null] };
+  const BF = { dm: ['DM Sans', '"DM Sans",system-ui,-apple-system,sans-serif', null], inter: ['Inter', '"Inter",system-ui,sans-serif', 'Inter:wght@400;500;700'], serif: ['Source Serif', '"Source Serif 4",Georgia,serif', 'Source+Serif+4:wght@400;600'], mono: ['JetBrains Mono', '"JetBrains Mono",ui-monospace,Menlo,monospace', 'JetBrains+Mono:wght@400;700'], system: ['System', 'system-ui,-apple-system,"Segoe UI",sans-serif', null] };
   const loaded = new Set(); const loadFont = q => { if (!q || loaded.has(q)) return; loaded.add(q); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + q + '&display=swap'; document.head.appendChild(l); };
 
   const st = document.createElement('style'); st.id = 'pgcs'; document.head.appendChild(st);
@@ -53,8 +53,8 @@ body.saving #cur{display:none}
   function apply() {
     if (S.accent) root.style.setProperty('--accent', S.accent); else root.style.removeProperty('--accent');
     const h = HF[S.hFont] || HF.bricolage, b = BF[S.bFont] || BF.dm; loadFont(h[2]); loadFont(b[2]);
-    if (S.hFont === 'shifty') root.style.removeProperty('--display'); else root.style.setProperty('--display', h[1]);
-    if (S.bFont === 'lilomon') root.style.removeProperty('--body'); else root.style.setProperty('--body', b[1]);
+    if (S.hFont === 'bricolage') root.style.removeProperty('--display'); else root.style.setProperty('--display', h[1]);
+    if (S.bFont === 'inter') root.style.removeProperty('--body'); else root.style.setProperty('--body', b[1]);
     root.style.setProperty('--sr', S.radius + 'px');
     let css = '@media(min-width:701px){.gal{grid-template-columns:repeat(auto-fill,minmax(' + S.cardMin + 'px,1fr))!important}}.gal{gap:' + S.gap + 'px!important}.card .cv{border-radius:' + S.radius + 'px!important}.lookpop,.cz section,.kbd>div{border-radius:' + Math.max(8, S.radius + 4) + 'px}';
     root.style.setProperty('--ts', (S.tscale / 100).toFixed(2));

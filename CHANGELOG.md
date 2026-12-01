@@ -1,5 +1,7 @@
 # Changelog
 
+## 3.18.0 – default fonts are now Bricolage Grotesque and Inter; Music tab, Spotify and the music wall pages removed
+
 ## 3.17.0 – Wall page of live wallpapers, day-and-night live file, screensaver dim-to-black option
 
 ## 3.16.2 – switch between Vinyl, Equalizer, Pulse and Soundwave on the #wall pages without stopping the music (buttons or keys 1-4)
