@@ -1538,7 +1538,8 @@ function c3mesh(key, nu, nv) {
   c3mesh.c = c3mesh.c || {}; const id = key + nu + 'x' + nv; if (c3mesh.c[id]) return c3mesh.c[id]; let m;
   if (key === 'knot') m = c3tube(u => [(Math.sin(u) + 2 * Math.sin(2 * u)) * .34, (Math.cos(u) - 2 * Math.cos(2 * u)) * .34, -Math.sin(3 * u) * .34], [.2, .2], nu, nv, null);
   else if (key === 'loop') m = c3tube(u => [Math.sin(u) * .95, Math.sin(2 * u) * .5, Math.cos(u) * .3], [.16, .3], nu, nv, u => u * 1.5);
-  else if (key === 'ring') m = c3tube(u => [Math.cos(u) * .62, Math.sin(u) * .62, 0], [.07, .3], Math.round(nu * .6), Math.round(nv * .6), u => u);
+  else if (key === 'mring') m = c3tube(u => [Math.cos(u) * .62, Math.sin(u) * .62, 0], [.1, .36], nu, nv, u => u * .5);
+  else if (key === 'ring') m = c3tube(u => [Math.cos(u) * .62, Math.sin(u) * .62, 0], [.07, .3], nu, nv, u => u);
   else { const T = Math.PI * 2, H = [[0, 1.35, .08, 1, 0], [.38, 1.2, .38, 1, .3], [-.38, 1.2, .38, -1, -.3], [.85, 1.05, .6, 1, .65], [-.85, 1.05, .6, -1, -.65]]; m = H.map(h => { const g = c3tube(u => { const s = u / T; return [h[1] * (Math.sin(h[0]) * s + h[3] * h[2] * s * s), -.5 + h[1] * (Math.cos(h[0]) * s - h[2] * .45 * s * s), 0]; }, u => { const s = u / T, r = .13 * Math.pow(Math.max(0, 1 - s), 1.25) + .003; return [r, r]; }, nu, nv, null), R = c3rotm(0, h[4], 0); return { P: g.P.map(r => r.map(p => c3app(R, p))), N: g.N.map(r => r.map(p => c3app(R, p))), nu: g.nu, nv: g.nv }; }); }
   return c3mesh.c[id] = m;
 }
@@ -1583,6 +1584,27 @@ function c3bloom(x, w, h, k, a) {
   const c2 = makeCanvas(sw >> 1 || 8, sh >> 1 || 8), x2 = c2.getContext('2d'); x2.drawImage(c, 0, 0, c2.width, c2.height);
   x.save(); x.globalCompositeOperation = 'lighter'; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.globalAlpha = a; x.drawImage(c2, 0, 0, w, h); x.globalAlpha = a * .6; x.drawImage(c, 0, 0, w, h); x.restore();
 }
+function c3xf(S, M, off) { const o = off || [0, 0, 0]; return { P: S.P.map(r => r.map(p => { const v = c3app(M, p); return [v[0] + o[0], v[1] + o[1], v[2] + o[2]]; })), N: S.N.map(r => r.map(p => c3app(M, p))), nu: S.nu, nv: S.nv }; }
+function c3render(ctx, w, h, meshes, sc, ox, oy, shader) {
+  const rs = Math.min(1.25, 1100 / Math.max(w, h)), W = Math.max(8, Math.round(w * rs)), H = Math.max(8, Math.round(h * rs)), f = 4.2, zb = new Float32Array(W * H).fill(1e9), nb = new Float32Array(W * H * 3);
+  const proj = p => { const k = f / (f + p[2]); return [(w / 2 + ox + p[0] * sc * k) * rs, (h / 2 + oy - p[1] * sc * k) * rs]; };
+  const tri = (a, b, c, na, nb_, nc) => {
+    const A = proj(a), B = proj(b), Cc = proj(c), x0 = Math.max(0, Math.floor(Math.min(A[0], B[0], Cc[0]))), x1 = Math.min(W - 1, Math.ceil(Math.max(A[0], B[0], Cc[0]))), y0 = Math.max(0, Math.floor(Math.min(A[1], B[1], Cc[1]))), y1 = Math.min(H - 1, Math.ceil(Math.max(A[1], B[1], Cc[1])));
+    const den = (B[1] - Cc[1]) * (A[0] - Cc[0]) + (Cc[0] - B[0]) * (A[1] - Cc[1]); if (Math.abs(den) < 1e-9) return;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const px = x + .5, py = y + .5, l0 = ((B[1] - Cc[1]) * (px - Cc[0]) + (Cc[0] - B[0]) * (py - Cc[1])) / den, l1 = ((Cc[1] - A[1]) * (px - Cc[0]) + (A[0] - Cc[0]) * (py - Cc[1])) / den, l2 = 1 - l0 - l1;
+      if (l0 < -.002 || l1 < -.002 || l2 < -.002) continue; const z = l0 * a[2] + l1 * b[2] + l2 * c[2], id = y * W + x; if (z >= zb[id]) continue; zb[id] = z;
+      nb[id * 3] = l0 * na[0] + l1 * nb_[0] + l2 * nc[0]; nb[id * 3 + 1] = l0 * na[1] + l1 * nb_[1] + l2 * nc[1]; nb[id * 3 + 2] = l0 * na[2] + l1 * nb_[2] + l2 * nc[2];
+    }
+  };
+  for (const S of meshes) for (let i = 0; i < S.nu; i++) for (let j = 0; j < S.nv; j++) {
+    const a = S.P[i][j], b = S.P[i + 1][j], c = S.P[i + 1][j + 1], d = S.P[i][j + 1], na = S.N[i][j], nb2 = S.N[i + 1][j], nc = S.N[i + 1][j + 1], nd = S.N[i][j + 1];
+    tri(a, b, c, na, nb2, nc); tri(a, c, d, na, nc, nd);
+  }
+  const img = new ImageData(W, H), D = img.data;
+  for (let id = 0; id < W * H; id++) if (zb[id] < 1e8) { const n = c3norm([nb[id * 3], nb[id * 3 + 1], nb[id * 3 + 2]]), c = shader(n); D[id * 4] = c[0]; D[id * 4 + 1] = c[1]; D[id * 4 + 2] = c[2]; D[id * 4 + 3] = 255; }
+  const tmp = makeCanvas(W, H); tmp.getContext('2d').putImageData(img, 0, 0); ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(tmp, 0, 0, w, h); ctx.restore();
+}
 function c3bg(x, w, h, C, dark) {
   const base = dark ? mix(C[0], '#000000', lum(C[0]) > .45 ? .84 : .5) : mix(C[0], '#ffffff', lum(C[0]) > .45 ? .55 : .8), g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, dark ? base : mix(base, '#ffffff', .3)); g.addColorStop(1, dark ? mix(base, '#000000', .5) : mix(base, '#000000', .28)); x.fillStyle = g; x.fillRect(0, 0, w, h);
   const r = x.createRadialGradient(w / 2, h * .5, 0, w / 2, h * .5, h * .8); r.addColorStop(0, dark ? rgba(C[2] || C[1], .2) : 'rgba(255,255,255,.5)'); r.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = r; x.fillRect(0, 0, w, h);
@@ -1592,7 +1614,8 @@ function drawChromeKnot(ctx, w, h, d, t, o) {
   const C = d.colors, a = t / 16 * Math.PI * 2, dm = c3dims(o), S = c3mesh('knot', Math.round(dm[0] * 1.7), Math.round(dm[1] * 1.7)), q = []; c3bg(ctx, w, h, C, true); c3quads(S, c3rotm(.5 + Math.sin(a) * .25, a, Math.cos(a) * .2), q); const pal = C.slice(1); c3draw(ctx, q, w, h, Math.min(h * .42, w * .26), 0, 0, n => c3glow(n, pal, Math.sin(a) * .15)); c3bloom(ctx, w, h, 10, .55);
 }
 function drawChromeLoop(ctx, w, h, d, t, o) {
-  const C = d.colors, a = t / 16 * Math.PI * 2, dm = c3dims(o), S = c3mesh('loop', dm[0], dm[1]), q = []; c3bg(ctx, w, h, C, true); c3quads(S, c3rotm(.25 + Math.sin(a) * .2, Math.sin(a) * .5, Math.cos(a) * .1), q); const pal = C.slice(1); c3draw(ctx, q, w, h, Math.min(h * .5, w * .3), 0, 0, n => c3glass(n, pal, Math.sin(a) * .1));
+  const C = d.colors, a = t / 16 * Math.PI * 2, S = c3mesh('loop', 110, 44), pal = C.slice(1); c3bg(ctx, w, h, C, true);
+  c3render(ctx, w, h, [c3xf(S, c3rotm(.25 + Math.sin(a) * .2, Math.sin(a) * .5, Math.cos(a) * .1))], Math.min(h * .5, w * .3), 0, 0, n => c3glass(n, pal, Math.sin(a) * .1));
 }
 function drawChromeRings(ctx, w, h, d, t, o) {
   const C = d.colors, a = t / 16 * Math.PI * 2, dm = c3dims(o), S = c3mesh('ring', dm[0], dm[1]), q = [], n = 7, dark = lum(C[0]) < .45; c3bg(ctx, w, h, C, dark);
@@ -1600,9 +1623,75 @@ function drawChromeRings(ctx, w, h, d, t, o) {
   const tint = h2r(C[2] || C[1]); c3draw(ctx, q, w, h, Math.min(h * .3, w * .19), 0, -h * .02, nn => c3chrome(nn, tint));
 }
 function drawChromeThorns(ctx, w, h, d, t, o) {
-  const C = d.colors, a = t / 16 * Math.PI * 2, nu = clamp(Math.round(Math.max(w, h) / 8), 56, 130), nv = clamp(Math.round(nu * .45), 28, 72), S = c3mesh('thorn', nu, nv), q = [], dark = lum(C[0]) < .45;
-  c3bg(ctx, w, h, C, dark); const M = c3rotm(.12 + Math.sin(a) * .05, Math.sin(a) * .55, 0); S.forEach(s => c3quads(s, M, q));
-  const tint = h2r(C[2] || C[1]); c3draw(ctx, q, w, h, Math.min(h * .4, w * .24), 0, h * .08, nn => c3mirror(nn, tint, dark));
+  const C = d.colors, a = t / 16 * Math.PI * 2, S = c3mesh('thorn', 90, 36), dark = lum(C[0]) < .45, M = c3rotm(.12 + Math.sin(a) * .05, Math.sin(a) * .55, 0), tint = h2r(C[2] || C[1]);
+  c3bg(ctx, w, h, C, dark); c3render(ctx, w, h, S.map(s => c3xf(s, M)), Math.min(h * .4, w * .24), 0, h * .08, nn => c3mirror(nn, tint, dark));
+}
+
+/* ---------- Chroma 2: slats, feathers, chevrons, silk, blades, coil, mirror ring ---------- */
+function drawChromaSlats(ctx, w, h, d, t, o) {
+  const C = d.colors, a = t / 16 * Math.PI * 2, diag = Math.hypot(w, h), n = Math.round(24 + o.detail * .2), hs = diag / n, pal = ramp(C.slice(1), 12), K = 40;
+  ctx.fillStyle = '#050507'; ctx.fillRect(0, 0, w, h); ctx.save(); ctx.translate(w / 2, h / 2); ctx.rotate(-.62);
+  for (let i = 0; i < n; i++) {
+    const y = -diag / 2 + i * hs, g = ctx.createLinearGradient(-diag / 2, 0, diag / 2, 0);
+    for (let k = 0; k <= K; k++) { const x = k / K, v = Math.min(1, Math.pow(vnoise(x * 4.2 + Math.cos(a) * 1.4 + i * .06, i * .31 + Math.sin(a) * 1.4, d.seed), 2.4) * 1.8), hi = mix('#ffffff', pal[(k + i) % 12], .38); g.addColorStop(x, mix('#0a0a0d', hi, v)); }
+    ctx.fillStyle = g; ctx.fillRect(-diag / 2, y, diag, hs * .88);
+    const vg = ctx.createLinearGradient(0, y, 0, y + hs * .88); vg.addColorStop(0, 'rgba(0,0,0,.65)'); vg.addColorStop(.35, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.55)'); ctx.fillStyle = vg; ctx.fillRect(-diag / 2, y, diag, hs * .88);
+  }
+  ctx.restore();
+}
+function drawChromaFeathers(ctx, w, h, d, t, o) {
+  const C = d.colors, a = t / 16 * Math.PI * 2, K = 18 + Math.round(o.detail / 6), m = Math.max(w, h);
+  ctx.fillStyle = '#040406'; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = 'rgba(255,255,255,.07)'; ctx.lineWidth = Math.max(1, m / 900);
+  for (let k = -h; k < w + h; k += m / 55) { ctx.beginPath(); ctx.moveTo(k, h); ctx.lineTo(k + h * 1.1, 0); ctx.stroke(); }
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let f = 0; f < 3; f++) for (let k = 0; k < K; k++) {
+    const u = k / (K - 1), ang = -1.95 + 1.35 * u + .1 * Math.sin(a + f + k * .4), env = .12 + .88 * Math.pow(Math.max(0, Math.sin(a + f * 2.1 + u * 5)), 1.5), L = h * (.3 + .22 * Math.sin(u * 4 + f * 1.7)), W = L * .12;
+    ctx.save(); ctx.translate(w * (.18 + .32 * f), h * (1.02 - .22 * f)); ctx.rotate(ang);
+    const g = ctx.createLinearGradient(0, 0, L, 0), col = C[1 + (k + f) % 4]; g.addColorStop(0, rgba(col, env * .5)); g.addColorStop(.55, rgba(mix(col, '#ffffff', .5), env * .8)); g.addColorStop(1, rgba('#ffffff', env));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(L * .45, -W, L, 0); ctx.quadraticCurveTo(L * .45, W, 0, 0); ctx.fill(); ctx.restore();
+  }
+  ctx.restore();
+}
+function drawChromaChevrons(ctx, w, h, d, t, o) {
+  const C = d.colors, a = t / 16 * Math.PI * 2, s = Math.min(h * .55, w * .3), n = 6, dw = s * .95, dh = s * 1.15, pal = ramp(C.slice(1), n);
+  ctx.fillStyle = '#020203'; ctx.fillRect(0, 0, w, h); ctx.lineJoin = 'round';
+  for (let i = n - 1; i >= 0; i--) {
+    const x = w / 2 + (i - (n - 1) / 2) * dw * .5, y = h / 2 + Math.sin(a + i * .7) * s * .03, col = pal[i], pulse = .65 + .35 * Math.sin(a + i * .9);
+    ctx.beginPath(); ctx.moveTo(x, y - dh / 2); ctx.lineTo(x + dw / 2, y); ctx.lineTo(x, y + dh / 2); ctx.lineTo(x - dw / 2, y); ctx.closePath();
+    const g = ctx.createLinearGradient(0, y - dh / 2, 0, y + dh / 2); g.addColorStop(0, 'rgba(0,0,0,.95)'); g.addColorStop(.45, 'rgba(0,0,0,.9)'); g.addColorStop(1, rgba(col, pulse)); ctx.fillStyle = g; ctx.fill();
+    const sg = ctx.createLinearGradient(x - dw / 2, y - dh / 2, x + dw / 2, y + dh / 2); sg.addColorStop(0, '#f4f6fb'); sg.addColorStop(.35, '#7d8290'); sg.addColorStop(.6, '#e9ecf4'); sg.addColorStop(1, '#8a90a2');
+    ctx.strokeStyle = sg; ctx.lineWidth = s * .05; ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = s * .012; ctx.stroke();
+  }
+}
+function drawChromaSilk(ctx, w, h, d, t, o) {
+  const C = d.colors, a = t / 16 * Math.PI * 2, m = Math.max(w, h), K = 9 + Math.round(o.detail / 20), step = Math.max(4, w / 140);
+  ctx.fillStyle = '#030304'; ctx.fillRect(0, 0, w, h); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+  for (let k = 0; k < K; k++) {
+    const p = k / (K - 1), col = C[1 + k % 4], gap = p * h * .95;
+    const path = () => { ctx.beginPath(); for (let x = -step; x <= w + step; x += step) { const nx = x / w, y = h * .95 - nx * h * .75 + gap * (1 - nx * .6) + Math.sin(nx * 3.4 + a) * h * .1 * (.4 + p) + Math.sin(nx * 6 - a * 2 + d.seed) * h * .02; x < 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } };
+    for (let q = 0; q < 8; q++) { path(); ctx.lineWidth = m * (.025 + .07 * p) * (1 - q / 8.5); ctx.strokeStyle = rgba(q > 5 ? mix(col, '#ffffff', .45) : col, .02 + q * .016); ctx.stroke(); }
+  }
+  ctx.restore();
+}
+function drawChromaBlades(ctx, w, h, d, t, o) {
+  const C = d.colors, a = t / 16 * Math.PI * 2, diag = Math.hypot(w, h), rh = diag / (26 + o.detail * .14), bw = rh * 3.2, pal = ramp(C.slice(1), 16);
+  ctx.fillStyle = '#030304'; ctx.fillRect(0, 0, w, h); ctx.save(); ctx.translate(w / 2, h / 2); ctx.rotate(-.7);
+  for (let j = -diag / 2; j < diag / 2; j += rh) for (let i = -diag / 2 - bw; i < diag / 2; i += bw) {
+    const x = i + (Math.round((j + diag / 2) / rh) % 2) * bw / 2, cx = Math.sin(a) * diag * .12, v = Math.exp(-Math.pow((j - cx) / (diag * .13), 2)) * (.55 + .45 * vnoise(x * .01, j * .01 + Math.cos(a), d.seed)), pc = pal[Math.floor(clamp((x + diag / 2) / diag, 0, 1) * 15)];
+    const base = v > .5 ? mix(pc, '#ffffff', (v - .5) * 1.6) : mix('#0b0b0e', pc, v * 1.6);
+    const g = ctx.createLinearGradient(x, j, x + bw, j); g.addColorStop(0, mix(base, '#000000', .5)); g.addColorStop(.6, base); g.addColorStop(1, mix(base, '#ffffff', .25));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, j); ctx.lineTo(x + bw * .9, j - rh * .25); ctx.lineTo(x + bw, j + rh * .6); ctx.lineTo(x + bw * .1, j + rh * .9); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+function drawChromaCoil(ctx, w, h, d, t, o) {
+  const C = d.colors, a = t / 16 * Math.PI * 2, S = c3mesh('ring', 90, 36), n = 9, tint = h2r(C[2] || C[1]), ms = []; c3bg(ctx, w, h, C, true);
+  for (let i = 0; i < n; i++) ms.push(c3xf(S, c3rotm(.9 + i * .28 + a, .35, 0), [(i - (n - 1) / 2) * .27, 0, 0]));
+  c3render(ctx, w, h, ms, Math.min(h * .36, w * .2), 0, 0, nn => c3mirror(nn, tint, true));
+}
+function drawMirrorRing(ctx, w, h, d, t, o) {
+  const C = d.colors, a = t / 16 * Math.PI * 2, S = c3mesh('mring', 120, 40), dark = lum(C[0]) < .45, tint = h2r(C[2] || C[1]); c3bg(ctx, w, h, C, dark);
+  c3render(ctx, w, h, [c3xf(S, c3rotm(.85 + Math.sin(a) * .2, Math.sin(a) * .8, .3))], Math.min(h * .42, w * .24), 0, 0, nn => c3mirror(nn, tint, dark));
 }
 
 const STYLES = [
@@ -1621,6 +1710,8 @@ const STYLES = [
   
 
   ['chromethorns', 'Chrome Thorns', drawChromeThorns, true, 'Black mirror-chrome horns on a bright backdrop', 'Winter Frost'],
+  ['chromaslats', 'Chrome Slats', drawChromaSlats, true, 'Diagonal metal slats catching coloured light', 'Graphite'], ['chromafeathers', 'Chrome Feathers', drawChromaFeathers, true, 'Fans of glowing feathers on black', 'Blueberry'], ['chromachevrons', 'Chevron Stack', drawChromaChevrons, true, 'A row of glass diamonds glowing from below', 'Blueberry'], ['chromasilk', 'Chroma Silk', drawChromaSilk, true, 'Satin folds of light drifting across the dark', 'Ember'],
+  ['chromablades', 'Chrome Blades', drawChromaBlades, true, 'Stepped blades lit by a moving colour band', 'Deep Sea'], ['chromacoil', 'Chrome Coil', drawChromaCoil, true, 'A ribbed chrome spiral, slowly twisting', 'Graphite'], ['mirrorring', 'Mirror Ring', drawMirrorRing, true, 'A twisted black mirror ring, turning', 'Winter Frost'], ['chromeloop', 'Glass Loop', drawChromeLoop, true, 'A glowing figure-eight loop of glass', 'Dusk'],
   ['chromeknot', 'Chrome Knot', drawChromeKnot, true, 'An iridescent glass knot, slowly turning', 'Blueberry'], ['chromeloop', 'Glass Loop', drawChromeLoop, true, 'A glowing figure-eight loop of glass', 'Dusk'], ['chromerings', 'Chrome Rings', drawChromeRings, true, 'Twisting chrome rings in a row', 'Graphite'], ['chromethorns', 'Chrome Thorns', drawChromeThorns, true, 'Sharp chrome horns on a soft backdrop', 'Winter Frost'],
   ['brandlogo', 'Pigment Logo', drawBrandLogo, true, 'The Pigment drop and name, floating', 'Sorbet'],
   ['brandtype', 'Pigment Type', drawBrandType, true, 'Big PIGMENT lettering sliding in rows', 'Poster'], ['branddrops', 'Pigment Drops', drawBrandDrops, true, 'A field of breathing drops', 'Candy'],
@@ -1667,7 +1758,7 @@ const STYLES = [
 ];
 const PHOTO_ENTRY = ['photo', 'Photo', drawPhoto, false, 'Your own picture, fitted to the screen', 'Sorbet'];
 /* vibes: browse by look and feel */
-const VIBES = [['Soft', 'grain silk marble frosted paper aurora waves bubbles'], ['Retro', 'sungrid vinyl sunburst halftone'], ['Nature', 'dunes contours ripples fireflies aurora'], ['Tech', 'hexgrid constellation orbits metaballs bloom'], ['Craft', 'paper mosaic shapes bars'], ['Music', 'eq pulse vinyl wavebeat'], ['Scenes', 'weathersky campfire rainwindow moonphase leaves pixeldusk stormhills lake sea blossom fireworks warp aurora'], ['Designer', 'liquidmetal lavalamp tarot rosewindow liquid frosted grain silk'], ['Pills', 'pillrow pillwave pillfan pillnight'], ['Pigment', 'brandlogo brandtype branddrops'], ['Chroma', 'chromethorns']];
+const VIBES = [['Soft', 'grain silk marble frosted paper aurora waves bubbles'], ['Retro', 'sungrid vinyl sunburst halftone'], ['Nature', 'dunes contours ripples fireflies aurora'], ['Tech', 'hexgrid constellation orbits metaballs bloom'], ['Craft', 'paper mosaic shapes bars'], ['Music', 'eq pulse vinyl wavebeat'], ['Scenes', 'weathersky campfire rainwindow moonphase leaves pixeldusk stormhills lake sea blossom fireworks warp aurora'], ['Designer', 'liquidmetal lavalamp tarot rosewindow liquid frosted grain silk'], ['Pills', 'pillrow pillwave pillfan pillnight'], ['Pigment', 'brandlogo brandtype branddrops'], ['Chroma', 'chromethorns chromaslats chromafeathers chromachevrons chromasilk chromablades chromacoil mirrorring chromeloop']];
 const CUSTOM_ENTRY = ['custom', 'Custom', drawRecipe, true, 'A one-off composition invented by the assistant', 'Sorbet'];
 const styleOf = k => k === 'photo' ? PHOTO_ENTRY : k === 'custom' ? CUSTOM_ENTRY : STYLES.find(s => s[0] === k);
 /* Calm strip along the top edge so a Mac menu bar stays readable on desktop wallpapers. */
@@ -1790,7 +1881,7 @@ async function saveBlob(blob, name, noShare) {
 /* ---------- live wallpaper exports ---------- */
 const LOOP = 16;
 function liveHTML(d) {
-  const helpers = { clamp, h2r, r2h, rgba, mix, lum, ramp, rng, hash, vnoise, makeCanvas, grainTile, menuBand, cmdPath, softBg, rr, appleFont, pillScene, chromaBg, c3mixr, c3ramp, c3norm, c3crs, c3dot, c3rotm, c3app, c3grid, c3tube, c3mesh, c3quads, c3draw, c3chrome, c3satin, c3mirror, c3glass, c3glow, c3bloom, c3bg, c3dims }, fnn = styleOf(d.style)[2];
+  const helpers = { clamp, h2r, r2h, rgba, mix, lum, ramp, rng, hash, vnoise, makeCanvas, grainTile, menuBand, cmdPath, softBg, rr, appleFont, pillScene, chromaBg, c3mixr, c3ramp, c3norm, c3crs, c3dot, c3rotm, c3app, c3grid, c3tube, c3mesh, c3quads, c3draw, c3chrome, c3satin, c3mirror, c3xf, c3render, c3glass, c3glow, c3bloom, c3bg, c3dims }, fnn = styleOf(d.style)[2];
   const src = Object.entries(helpers).map(([n, f]) => { const t = f.toString(); return t.startsWith('function') ? t : 'const ' + n + ' = ' + t + ';'; }).join('\n') + '\n' + fnn.toString();
   const D = { style: d.style, colors: d.colors, seed: d.seed, recipe: d.recipe, o: Object.assign({ detail: 50, grain: 45 }, d.o || {}, d.style === 'daysky' ? { realtime: true } : {}) };
   return '<!doctype html><html><head><meta charset="utf-8"><title>' + d.name.replace(/[<>&]/g, '') + ' (Pigment live wallpaper)</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;overflow:hidden;background:' + d.colors[0] + '}canvas{display:block;width:100vw;height:100vh;object-fit:cover}</style></head><body><canvas id="c"></canvas><script>\nlet GRAIN = null;\n' + src +
@@ -1980,7 +2071,7 @@ const saved = () => LS.get('pg_saved', []).filter(d => d && styleOf(d.style));
 function updSaved() { const n = saved().length; $('#savedN').textContent = n ? '(' + n + ')' : ''; }
 function saveDesign(d) { const l = saved(); l.unshift({ id: 'u' + Date.now(), style: d.style, name: d.name, colors: d.colors.slice(), seed: d.seed, o: Object.assign({}, d.o || {}) }); LS.set('pg_saved', l); updSaved(); if (window.cloudAdd) cloudAdd(l[0]); toast('Saved to your collection'); }
 function playlistHTML(list, mins) {
-  const helpers = { clamp, h2r, r2h, rgba, mix, lum, ramp, rng, hash, vnoise, makeCanvas, grainTile, menuBand, cmdPath, softBg, rr, appleFont, pillScene, chromaBg, c3mixr, c3ramp, c3norm, c3crs, c3dot, c3rotm, c3app, c3grid, c3tube, c3mesh, c3quads, c3draw, c3chrome, c3satin, c3mirror, c3glass, c3glow, c3bloom, c3bg, c3dims }, styles = [...new Set(list.map(d => d.style))];
+  const helpers = { clamp, h2r, r2h, rgba, mix, lum, ramp, rng, hash, vnoise, makeCanvas, grainTile, menuBand, cmdPath, softBg, rr, appleFont, pillScene, chromaBg, c3mixr, c3ramp, c3norm, c3crs, c3dot, c3rotm, c3app, c3grid, c3tube, c3mesh, c3quads, c3draw, c3chrome, c3satin, c3mirror, c3xf, c3render, c3glass, c3glow, c3bloom, c3bg, c3dims }, styles = [...new Set(list.map(d => d.style))];
   const src = Object.entries(helpers).map(([n, f]) => { const t = f.toString(); return t.startsWith('function') ? t : 'const ' + n + ' = ' + t + ';'; }).join('\n') + '\n' + styles.map(k => styleOf(k)[2].toString()).join('\n');
   const map = '{' + styles.map(k => k + ':' + styleOf(k)[2].name).join(',') + '}', L = list.map(d => ({ style: d.style, colors: d.colors, seed: d.seed, o: Object.assign({ detail: 50, grain: 45 }, d.o || {}, d.style === 'daysky' ? { realtime: true } : {}) }));
   const run = `const FN = ${map}, L = ${JSON.stringify(L).replace(/</g, '\\u003c')}, MIN = ${mins}, C = [document.getElementById("a"), document.getElementById("b")], X = C.map(c => { c.width = 3840; c.height = 2160; return c.getContext("2d"); }), t0 = performance.now();
@@ -2323,7 +2414,7 @@ function searchHay(d) {
     const md = modeOf(c); if (md === 'none') return [mk(keys[0])]; const out = []; if (md === 'colours') { const ps = (c.pal ? [PALS.find(p => p[0] === c.pal) || PALS[0]] : PALS.slice().sort(() => Math.random() - .5)).slice(0, 12); ps.forEach(pl => out.push({ style: keys[0], colors: pl[1].slice(), seed: Math.floor(Math.random() * 9000) + 1, name: pl[0] + ' ' + styleOf(keys[0])[1], o: {} })); return out; } for (let i = 0; i < Math.max(6, keys.length * 3) && out.length < 24; i++) out.push(mk(keys[i % keys.length])); return out.sort(() => Math.random() - .5);
   }
   function saverHTML(list, c) {
-    const helpers = { clamp, h2r, r2h, rgba, mix, lum, ramp, rng, hash, vnoise, makeCanvas, grainTile, menuBand, cmdPath, softBg, rr, appleFont, pillScene, chromaBg, c3mixr, c3ramp, c3norm, c3crs, c3dot, c3rotm, c3app, c3grid, c3tube, c3mesh, c3quads, c3draw, c3chrome, c3satin, c3mirror, c3glass, c3glow, c3bloom, c3bg, c3dims }, styles = [...new Set(list.map(d => d.style))];
+    const helpers = { clamp, h2r, r2h, rgba, mix, lum, ramp, rng, hash, vnoise, makeCanvas, grainTile, menuBand, cmdPath, softBg, rr, appleFont, pillScene, chromaBg, c3mixr, c3ramp, c3norm, c3crs, c3dot, c3rotm, c3app, c3grid, c3tube, c3mesh, c3quads, c3draw, c3chrome, c3satin, c3mirror, c3xf, c3render, c3glass, c3glow, c3bloom, c3bg, c3dims }, styles = [...new Set(list.map(d => d.style))];
     const src = Object.entries(helpers).map(([n, f]) => { const t = f.toString(); return t.startsWith('function') ? t : 'const ' + n + ' = ' + t + ';'; }).join('\n') + '\n' + styles.map(k => styleOf(k)[2].toString()).join('\n');
     const map = '{' + styles.map(k => k + ':' + styleOf(k)[2].name).join(',') + '}', L = list.map(d => ({ style: d.style, colors: d.colors, seed: d.seed, o: Object.assign({ detail: 50, grain: 45 }, d.o || {}) }));
     const run = `const FN = ${map}, L = ${JSON.stringify(L).replace(/</g, '\\u003c')}, EVERY = ${Math.max(4, c.every || 30)}, CLOCK = ${JSON.stringify(c.clock || 'time')}, DIM = ${+c.dim || 0}, C = [document.getElementById("a"), document.getElementById("b")], X = C.map(k => { k.width = 1920; k.height = 1080; return k.getContext("2d"); }), clk = document.getElementById("clk"), t0 = performance.now();
@@ -2631,7 +2722,7 @@ body.saving #cur{display:none}
 })();
 
 /* ---------- local profile (name + picture), version check ---------- */
-const APP_VERSION = '3.21.0';
+const APP_VERSION = '3.22.0';
 (function () {
   const btn = $('#authBtn'), av = $('#authView'), box = $('#authActs');
   let P = LS.get('pg_profile', null);

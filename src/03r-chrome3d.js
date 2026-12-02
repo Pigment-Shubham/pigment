@@ -18,7 +18,8 @@ function c3mesh(key, nu, nv) {
   c3mesh.c = c3mesh.c || {}; const id = key + nu + 'x' + nv; if (c3mesh.c[id]) return c3mesh.c[id]; let m;
   if (key === 'knot') m = c3tube(u => [(Math.sin(u) + 2 * Math.sin(2 * u)) * .34, (Math.cos(u) - 2 * Math.cos(2 * u)) * .34, -Math.sin(3 * u) * .34], [.2, .2], nu, nv, null);
   else if (key === 'loop') m = c3tube(u => [Math.sin(u) * .95, Math.sin(2 * u) * .5, Math.cos(u) * .3], [.16, .3], nu, nv, u => u * 1.5);
-  else if (key === 'ring') m = c3tube(u => [Math.cos(u) * .62, Math.sin(u) * .62, 0], [.07, .3], Math.round(nu * .6), Math.round(nv * .6), u => u);
+  else if (key === 'mring') m = c3tube(u => [Math.cos(u) * .62, Math.sin(u) * .62, 0], [.1, .36], nu, nv, u => u * .5);
+  else if (key === 'ring') m = c3tube(u => [Math.cos(u) * .62, Math.sin(u) * .62, 0], [.07, .3], nu, nv, u => u);
   else { const T = Math.PI * 2, H = [[0, 1.35, .08, 1, 0], [.38, 1.2, .38, 1, .3], [-.38, 1.2, .38, -1, -.3], [.85, 1.05, .6, 1, .65], [-.85, 1.05, .6, -1, -.65]]; m = H.map(h => { const g = c3tube(u => { const s = u / T; return [h[1] * (Math.sin(h[0]) * s + h[3] * h[2] * s * s), -.5 + h[1] * (Math.cos(h[0]) * s - h[2] * .45 * s * s), 0]; }, u => { const s = u / T, r = .13 * Math.pow(Math.max(0, 1 - s), 1.25) + .003; return [r, r]; }, nu, nv, null), R = c3rotm(0, h[4], 0); return { P: g.P.map(r => r.map(p => c3app(R, p))), N: g.N.map(r => r.map(p => c3app(R, p))), nu: g.nu, nv: g.nv }; }); }
   return c3mesh.c[id] = m;
 }
@@ -63,6 +64,27 @@ function c3bloom(x, w, h, k, a) {
   const c2 = makeCanvas(sw >> 1 || 8, sh >> 1 || 8), x2 = c2.getContext('2d'); x2.drawImage(c, 0, 0, c2.width, c2.height);
   x.save(); x.globalCompositeOperation = 'lighter'; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.globalAlpha = a; x.drawImage(c2, 0, 0, w, h); x.globalAlpha = a * .6; x.drawImage(c, 0, 0, w, h); x.restore();
 }
+function c3xf(S, M, off) { const o = off || [0, 0, 0]; return { P: S.P.map(r => r.map(p => { const v = c3app(M, p); return [v[0] + o[0], v[1] + o[1], v[2] + o[2]]; })), N: S.N.map(r => r.map(p => c3app(M, p))), nu: S.nu, nv: S.nv }; }
+function c3render(ctx, w, h, meshes, sc, ox, oy, shader) {
+  const rs = Math.min(1.25, 1100 / Math.max(w, h)), W = Math.max(8, Math.round(w * rs)), H = Math.max(8, Math.round(h * rs)), f = 4.2, zb = new Float32Array(W * H).fill(1e9), nb = new Float32Array(W * H * 3);
+  const proj = p => { const k = f / (f + p[2]); return [(w / 2 + ox + p[0] * sc * k) * rs, (h / 2 + oy - p[1] * sc * k) * rs]; };
+  const tri = (a, b, c, na, nb_, nc) => {
+    const A = proj(a), B = proj(b), Cc = proj(c), x0 = Math.max(0, Math.floor(Math.min(A[0], B[0], Cc[0]))), x1 = Math.min(W - 1, Math.ceil(Math.max(A[0], B[0], Cc[0]))), y0 = Math.max(0, Math.floor(Math.min(A[1], B[1], Cc[1]))), y1 = Math.min(H - 1, Math.ceil(Math.max(A[1], B[1], Cc[1])));
+    const den = (B[1] - Cc[1]) * (A[0] - Cc[0]) + (Cc[0] - B[0]) * (A[1] - Cc[1]); if (Math.abs(den) < 1e-9) return;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const px = x + .5, py = y + .5, l0 = ((B[1] - Cc[1]) * (px - Cc[0]) + (Cc[0] - B[0]) * (py - Cc[1])) / den, l1 = ((Cc[1] - A[1]) * (px - Cc[0]) + (A[0] - Cc[0]) * (py - Cc[1])) / den, l2 = 1 - l0 - l1;
+      if (l0 < -.002 || l1 < -.002 || l2 < -.002) continue; const z = l0 * a[2] + l1 * b[2] + l2 * c[2], id = y * W + x; if (z >= zb[id]) continue; zb[id] = z;
+      nb[id * 3] = l0 * na[0] + l1 * nb_[0] + l2 * nc[0]; nb[id * 3 + 1] = l0 * na[1] + l1 * nb_[1] + l2 * nc[1]; nb[id * 3 + 2] = l0 * na[2] + l1 * nb_[2] + l2 * nc[2];
+    }
+  };
+  for (const S of meshes) for (let i = 0; i < S.nu; i++) for (let j = 0; j < S.nv; j++) {
+    const a = S.P[i][j], b = S.P[i + 1][j], c = S.P[i + 1][j + 1], d = S.P[i][j + 1], na = S.N[i][j], nb2 = S.N[i + 1][j], nc = S.N[i + 1][j + 1], nd = S.N[i][j + 1];
+    tri(a, b, c, na, nb2, nc); tri(a, c, d, na, nc, nd);
+  }
+  const img = new ImageData(W, H), D = img.data;
+  for (let id = 0; id < W * H; id++) if (zb[id] < 1e8) { const n = c3norm([nb[id * 3], nb[id * 3 + 1], nb[id * 3 + 2]]), c = shader(n); D[id * 4] = c[0]; D[id * 4 + 1] = c[1]; D[id * 4 + 2] = c[2]; D[id * 4 + 3] = 255; }
+  const tmp = makeCanvas(W, H); tmp.getContext('2d').putImageData(img, 0, 0); ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(tmp, 0, 0, w, h); ctx.restore();
+}
 function c3bg(x, w, h, C, dark) {
   const base = dark ? mix(C[0], '#000000', lum(C[0]) > .45 ? .84 : .5) : mix(C[0], '#ffffff', lum(C[0]) > .45 ? .55 : .8), g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, dark ? base : mix(base, '#ffffff', .3)); g.addColorStop(1, dark ? mix(base, '#000000', .5) : mix(base, '#000000', .28)); x.fillStyle = g; x.fillRect(0, 0, w, h);
   const r = x.createRadialGradient(w / 2, h * .5, 0, w / 2, h * .5, h * .8); r.addColorStop(0, dark ? rgba(C[2] || C[1], .2) : 'rgba(255,255,255,.5)'); r.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = r; x.fillRect(0, 0, w, h);
@@ -72,7 +94,8 @@ function drawChromeKnot(ctx, w, h, d, t, o) {
   const C = d.colors, a = t / 16 * Math.PI * 2, dm = c3dims(o), S = c3mesh('knot', Math.round(dm[0] * 1.7), Math.round(dm[1] * 1.7)), q = []; c3bg(ctx, w, h, C, true); c3quads(S, c3rotm(.5 + Math.sin(a) * .25, a, Math.cos(a) * .2), q); const pal = C.slice(1); c3draw(ctx, q, w, h, Math.min(h * .42, w * .26), 0, 0, n => c3glow(n, pal, Math.sin(a) * .15)); c3bloom(ctx, w, h, 10, .55);
 }
 function drawChromeLoop(ctx, w, h, d, t, o) {
-  const C = d.colors, a = t / 16 * Math.PI * 2, dm = c3dims(o), S = c3mesh('loop', dm[0], dm[1]), q = []; c3bg(ctx, w, h, C, true); c3quads(S, c3rotm(.25 + Math.sin(a) * .2, Math.sin(a) * .5, Math.cos(a) * .1), q); const pal = C.slice(1); c3draw(ctx, q, w, h, Math.min(h * .5, w * .3), 0, 0, n => c3glass(n, pal, Math.sin(a) * .1));
+  const C = d.colors, a = t / 16 * Math.PI * 2, S = c3mesh('loop', 110, 44), pal = C.slice(1); c3bg(ctx, w, h, C, true);
+  c3render(ctx, w, h, [c3xf(S, c3rotm(.25 + Math.sin(a) * .2, Math.sin(a) * .5, Math.cos(a) * .1))], Math.min(h * .5, w * .3), 0, 0, n => c3glass(n, pal, Math.sin(a) * .1));
 }
 function drawChromeRings(ctx, w, h, d, t, o) {
   const C = d.colors, a = t / 16 * Math.PI * 2, dm = c3dims(o), S = c3mesh('ring', dm[0], dm[1]), q = [], n = 7, dark = lum(C[0]) < .45; c3bg(ctx, w, h, C, dark);
@@ -80,7 +103,6 @@ function drawChromeRings(ctx, w, h, d, t, o) {
   const tint = h2r(C[2] || C[1]); c3draw(ctx, q, w, h, Math.min(h * .3, w * .19), 0, -h * .02, nn => c3chrome(nn, tint));
 }
 function drawChromeThorns(ctx, w, h, d, t, o) {
-  const C = d.colors, a = t / 16 * Math.PI * 2, nu = clamp(Math.round(Math.max(w, h) / 8), 56, 130), nv = clamp(Math.round(nu * .45), 28, 72), S = c3mesh('thorn', nu, nv), q = [], dark = lum(C[0]) < .45;
-  c3bg(ctx, w, h, C, dark); const M = c3rotm(.12 + Math.sin(a) * .05, Math.sin(a) * .55, 0); S.forEach(s => c3quads(s, M, q));
-  const tint = h2r(C[2] || C[1]); c3draw(ctx, q, w, h, Math.min(h * .4, w * .24), 0, h * .08, nn => c3mirror(nn, tint, dark));
+  const C = d.colors, a = t / 16 * Math.PI * 2, S = c3mesh('thorn', 90, 36), dark = lum(C[0]) < .45, M = c3rotm(.12 + Math.sin(a) * .05, Math.sin(a) * .55, 0), tint = h2r(C[2] || C[1]);
+  c3bg(ctx, w, h, C, dark); c3render(ctx, w, h, S.map(s => c3xf(s, M)), Math.min(h * .4, w * .24), 0, h * .08, nn => c3mirror(nn, tint, dark));
 }

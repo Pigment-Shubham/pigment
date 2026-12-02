@@ -1,5 +1,7 @@
 # Changelog
 
+## 3.22.0 – Chroma section adds Chrome Slats, Feathers, Chevron Stack, Chroma Silk, Chrome Blades, Chrome Coil, Mirror Ring and Glass Loop; 3D wallpapers now shade every pixel smoothly
+
 ## 3.21.0 – Chroma section now only Chrome Thorns, redrawn as smooth black mirror-chrome horns; other Chroma wallpapers removed
 
 ## 3.20.2 – Chrome Knot is now a glowing metallic knot with bloom, and smoother
