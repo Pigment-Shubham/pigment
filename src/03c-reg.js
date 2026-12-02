@@ -12,8 +12,8 @@ const STYLES = [
   ['kaleido', 'Kaleidoscope', drawKaleido, true, 'Mirrored petals that slowly turn', 'Midnight'], 
   ['fireflies', 'Fireflies', drawFireflies, true, 'Glowing fireflies over dark grass', 'Forest'],
   
-  
-  ['chromacurtains', 'Chroma Curtains', drawChromaCurtains, true, 'Glowing bands that swell into light', 'Deep Sea'], ['chromastrands', 'Chroma Strands', drawChromaStrands, true, 'Fine coloured fibres flowing like threads', 'Neon'], ['chromaprism', 'Chroma Prism', drawChromaPrism, true, 'A fan of thin blades breathing with light', 'Ember'],
+
+  ['chromethorns', 'Chrome Thorns', drawChromeThorns, true, 'Black mirror-chrome horns on a bright backdrop', 'Winter Frost'],
   ['chromeknot', 'Chrome Knot', drawChromeKnot, true, 'An iridescent glass knot, slowly turning', 'Blueberry'], ['chromeloop', 'Glass Loop', drawChromeLoop, true, 'A glowing figure-eight loop of glass', 'Dusk'], ['chromerings', 'Chrome Rings', drawChromeRings, true, 'Twisting chrome rings in a row', 'Graphite'], ['chromethorns', 'Chrome Thorns', drawChromeThorns, true, 'Sharp chrome horns on a soft backdrop', 'Winter Frost'],
   ['brandlogo', 'Pigment Logo', drawBrandLogo, true, 'The Pigment drop and name, floating', 'Sorbet'],
   ['brandtype', 'Pigment Type', drawBrandType, true, 'Big PIGMENT lettering sliding in rows', 'Poster'], ['branddrops', 'Pigment Drops', drawBrandDrops, true, 'A field of breathing drops', 'Candy'],
@@ -60,7 +60,7 @@ const STYLES = [
 ];
 const PHOTO_ENTRY = ['photo', 'Photo', drawPhoto, false, 'Your own picture, fitted to the screen', 'Sorbet'];
 /* vibes: browse by look and feel */
-const VIBES = [['Soft', 'grain silk marble frosted paper aurora waves bubbles'], ['Retro', 'sungrid vinyl sunburst halftone'], ['Nature', 'dunes contours ripples fireflies aurora'], ['Tech', 'hexgrid constellation orbits metaballs bloom'], ['Craft', 'paper mosaic shapes bars'], ['Music', 'eq pulse vinyl wavebeat'], ['Scenes', 'weathersky campfire rainwindow moonphase leaves pixeldusk stormhills lake sea blossom fireworks warp aurora'], ['Designer', 'liquidmetal lavalamp tarot rosewindow liquid frosted grain silk'], ['Pills', 'pillrow pillwave pillfan pillnight'], ['Pigment', 'brandlogo brandtype branddrops'], ['Chroma', 'chromacurtains chromastrands chromaprism chromeknot chromeloop chromerings chromethorns']];
+const VIBES = [['Soft', 'grain silk marble frosted paper aurora waves bubbles'], ['Retro', 'sungrid vinyl sunburst halftone'], ['Nature', 'dunes contours ripples fireflies aurora'], ['Tech', 'hexgrid constellation orbits metaballs bloom'], ['Craft', 'paper mosaic shapes bars'], ['Music', 'eq pulse vinyl wavebeat'], ['Scenes', 'weathersky campfire rainwindow moonphase leaves pixeldusk stormhills lake sea blossom fireworks warp aurora'], ['Designer', 'liquidmetal lavalamp tarot rosewindow liquid frosted grain silk'], ['Pills', 'pillrow pillwave pillfan pillnight'], ['Pigment', 'brandlogo brandtype branddrops'], ['Chroma', 'chromethorns']];
 const CUSTOM_ENTRY = ['custom', 'Custom', drawRecipe, true, 'A one-off composition invented by the assistant', 'Sorbet'];
 const styleOf = k => k === 'photo' ? PHOTO_ENTRY : k === 'custom' ? CUSTOM_ENTRY : STYLES.find(s => s[0] === k);
 /* Calm strip along the top edge so a Mac menu bar stays readable on desktop wallpapers. */
@@ -102,5 +102,5 @@ const PALS = [
   ['Matcha', ['#f1f5e4', '#7fa650', '#c7d98a', '#3f5d2a', '#e9b872']], ['Graphite', ['#17181c', '#8a8f9c', '#c5c9d3', '#f2f3f6', '#ff6b4a']]
 ];
 const ALL = [];
-STYLES.forEach(([sk, sl], si) => PALS.forEach((p, pi) => ALL.push({ id: sk + '-' + slug(p[0]), style: sk, pal: p[0], name: p[0] + ' ' + sl, colors: p[1], seed: 11 + si * 17 + pi * 5 })));
+STYLES.forEach(([sk, sl], si) => PALS.forEach((p, pi) => ALL.some(x => x.id === sk + '-' + slug(p[0])) || ALL.push({ id: sk + '-' + slug(p[0]), style: sk, pal: p[0], name: p[0] + ' ' + sl, colors: p[1], seed: 11 + si * 17 + pi * 5 })));
 const byId = id => ALL.find(d => d.id === id);

@@ -19,7 +19,7 @@ function c3mesh(key, nu, nv) {
   if (key === 'knot') m = c3tube(u => [(Math.sin(u) + 2 * Math.sin(2 * u)) * .34, (Math.cos(u) - 2 * Math.cos(2 * u)) * .34, -Math.sin(3 * u) * .34], [.2, .2], nu, nv, null);
   else if (key === 'loop') m = c3tube(u => [Math.sin(u) * .95, Math.sin(2 * u) * .5, Math.cos(u) * .3], [.16, .3], nu, nv, u => u * 1.5);
   else if (key === 'ring') m = c3tube(u => [Math.cos(u) * .62, Math.sin(u) * .62, 0], [.07, .3], Math.round(nu * .6), Math.round(nv * .6), u => u);
-  else { const T = Math.PI * 2, horn = c3tube(u => { const s = u / T; return [Math.pow(s, 1.1) * .9, -.55 + s * 1.9 - .49 * s * s, 0]; }, u => { const s = u / T, r = .2 * Math.pow(Math.max(0, 1 - s), .9) + .004; return [r, r]; }, Math.round(nu * .4), Math.round(nv * .5), null); m = []; for (let k = 0; k < 4; k++) { const R = c3rotm(0, k * T / 4 + .4, 0); m.push({ P: horn.P.map(r => r.map(p => c3app(R, p))), N: horn.N.map(r => r.map(p => c3app(R, p))), nu: horn.nu, nv: horn.nv }); } }
+  else { const T = Math.PI * 2, H = [[0, 1.35, .08, 1, 0], [.38, 1.2, .38, 1, .3], [-.38, 1.2, .38, -1, -.3], [.85, 1.05, .6, 1, .65], [-.85, 1.05, .6, -1, -.65]]; m = H.map(h => { const g = c3tube(u => { const s = u / T; return [h[1] * (Math.sin(h[0]) * s + h[3] * h[2] * s * s), -.5 + h[1] * (Math.cos(h[0]) * s - h[2] * .45 * s * s), 0]; }, u => { const s = u / T, r = .13 * Math.pow(Math.max(0, 1 - s), 1.25) + .003; return [r, r]; }, nu, nv, null), R = c3rotm(0, h[4], 0); return { P: g.P.map(r => r.map(p => c3app(R, p))), N: g.N.map(r => r.map(p => c3app(R, p))), nu: g.nu, nv: g.nv }; }); }
   return c3mesh.c[id] = m;
 }
 function c3quads(S, M, out) {
@@ -39,6 +39,13 @@ function c3satin(n, tint) {
   const nd = -n[2], r = c3norm([2 * nd * n[0], 2 * nd * n[1], 2 * nd * n[2] + 1]), key = clamp(c3dot(n, c3norm([-.45, .6, -.65])), 0, 1), rim = Math.pow(1 - Math.abs(nd), 2.4);
   let v = .08 + .62 * Math.pow(key, 1.5) + .2 * (.5 + .5 * r[1]) + .22 * rim; v += Math.pow(clamp(c3dot(r, c3norm([.35, .75, -.45])), 0, 1), 9) * .35; v = clamp(v, 0, 1);
   return c3mixr([v * 255, v * 255, v * 255], tint, .17 + rim * .1);
+}
+function c3mirror(n, tint, dark) {
+  const nd = -n[2], r = c3norm([2 * nd * n[0], 2 * nd * n[1], 2 * nd * n[2] + 1]), rim = Math.pow(1 - Math.abs(nd), 3);
+  const sm = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
+  let v = (dark ? .16 : .02) + .9 * sm(.35, .95, r[1]) * .55 + Math.pow(clamp(c3dot(r, c3norm([-.5, .7, -.5])), 0, 1), 5) * .5 + Math.pow(clamp(c3dot(r, c3norm([.6, .3, -.7])), 0, 1), 24) * .8 + rim * .3 * sm(-.3, .5, r[1]) + (dark ? .12 : 0) * sm(-.9, -.2, -r[1]);
+  v = clamp(v, 0, 1); const k = Math.pow(v, 1.1), hl = clamp(v * 1.2 - .25, 0, 1) * .3;
+  return c3mixr([k * 255, k * 255, k * 255], tint, hl);
 }
 function c3glass(n, pal, shift) {
   const nd = -n[2], fr = Math.pow(1 - Math.abs(nd), 1.6), r = c3norm([2 * nd * n[0], 2 * nd * n[1], 2 * nd * n[2] + 1]), hue = ((fr * 1.1 + r[1] * .35 + r[0] * .25 + shift + 2) % 1), body = .18 + .82 * Math.pow(fr, .8); let c = c3ramp(pal, hue < .5 ? hue * 2 : 2 - hue * 2);
@@ -73,6 +80,7 @@ function drawChromeRings(ctx, w, h, d, t, o) {
   const tint = h2r(C[2] || C[1]); c3draw(ctx, q, w, h, Math.min(h * .3, w * .19), 0, -h * .02, nn => c3chrome(nn, tint));
 }
 function drawChromeThorns(ctx, w, h, d, t, o) {
-  const C = d.colors, a = t / 16 * Math.PI * 2, dm = c3dims(o), S = c3mesh('thorn', Math.round(dm[0] * 1.7), Math.round(dm[1] * 1.7)), q = [], dark = lum(C[0]) < .45; c3bg(ctx, w, h, C, dark); const M = c3rotm(.2 + Math.sin(a) * .06, a, 0); S.forEach(s => c3quads(s, M, q));
-  const tint = h2r(C[2] || C[1]); c3draw(ctx, q, w, h, Math.min(h * .44, w * .27), 0, h * .1, nn => c3satin(nn, tint));
+  const C = d.colors, a = t / 16 * Math.PI * 2, nu = clamp(Math.round(Math.max(w, h) / 8), 56, 130), nv = clamp(Math.round(nu * .45), 28, 72), S = c3mesh('thorn', nu, nv), q = [], dark = lum(C[0]) < .45;
+  c3bg(ctx, w, h, C, dark); const M = c3rotm(.12 + Math.sin(a) * .05, Math.sin(a) * .55, 0); S.forEach(s => c3quads(s, M, q));
+  const tint = h2r(C[2] || C[1]); c3draw(ctx, q, w, h, Math.min(h * .4, w * .24), 0, h * .08, nn => c3mirror(nn, tint, dark));
 }

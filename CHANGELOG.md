@@ -1,5 +1,7 @@
 # Changelog
 
+## 3.21.0 – Chroma section now only Chrome Thorns, redrawn as smooth black mirror-chrome horns; other Chroma wallpapers removed
+
 ## 3.20.2 – Chrome Knot is now a glowing metallic knot with bloom, and smoother
 
 ## 3.20.1 – Chrome Thorns is smoother (finer mesh) with a satin matte-metal finish
