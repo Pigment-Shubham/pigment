@@ -1550,11 +1550,16 @@ function c3quads(S, M, out) {
 }
 function c3draw(x, q, w, h, sc, ox, oy, shader) {
   q.sort((a, b) => b.z - a.z); const f = 4.2, proj = p => { const k = f / (f + p[2]); return [w / 2 + ox + p[0] * sc * k, h / 2 + oy - p[1] * sc * k]; };
-  x.lineWidth = Math.max(.6, w / 1600); for (const fc of q) { const c = shader(fc.n), col = 'rgb(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ')'; x.beginPath(); fc.v.forEach((p, k) => { const s = proj(p); k ? x.lineTo(s[0], s[1]) : x.moveTo(s[0], s[1]); }); x.closePath(); x.fillStyle = col; x.strokeStyle = col; x.fill(); x.stroke(); }
+  x.lineWidth = Math.max(.8, w / 1100); for (const fc of q) { const c = shader(fc.n), col = 'rgb(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ')'; x.beginPath(); fc.v.forEach((p, k) => { const s = proj(p); k ? x.lineTo(s[0], s[1]) : x.moveTo(s[0], s[1]); }); x.closePath(); x.fillStyle = col; x.strokeStyle = col; x.fill(); x.stroke(); }
 }
 function c3chrome(n, tint) {
   const nd = -n[2], r = c3norm([2 * nd * n[0], 2 * nd * n[1], 2 * nd * n[2] + 1]), band = Math.pow(.5 + .5 * Math.sin(r[1] * 6.5 + r[0] * 2.5), 4); let v = r[1] > -.05 ? .55 + .45 * r[1] : .05 + .08 * (r[1] + 1); v = v * .6 + band * .55;
   v = clamp(v + Math.pow(clamp(c3dot(r, c3norm([.4, .8, -.4])), 0, 1), 40) * 1.4, 0, 1); v = Math.pow(v, 1.25); const edge = Math.pow(1 - Math.abs(nd), 2.2) * .09; return c3mixr([v * 255, v * 255, v * 255], tint, .12 + edge);
+}
+function c3satin(n, tint) {
+  const nd = -n[2], r = c3norm([2 * nd * n[0], 2 * nd * n[1], 2 * nd * n[2] + 1]), key = clamp(c3dot(n, c3norm([-.45, .6, -.65])), 0, 1), rim = Math.pow(1 - Math.abs(nd), 2.4);
+  let v = .08 + .62 * Math.pow(key, 1.5) + .2 * (.5 + .5 * r[1]) + .22 * rim; v += Math.pow(clamp(c3dot(r, c3norm([.35, .75, -.45])), 0, 1), 9) * .35; v = clamp(v, 0, 1);
+  return c3mixr([v * 255, v * 255, v * 255], tint, .17 + rim * .1);
 }
 function c3glass(n, pal, shift) {
   const nd = -n[2], fr = Math.pow(1 - Math.abs(nd), 1.6), r = c3norm([2 * nd * n[0], 2 * nd * n[1], 2 * nd * n[2] + 1]), hue = ((fr * 1.1 + r[1] * .35 + r[0] * .25 + shift + 2) % 1), body = .18 + .82 * Math.pow(fr, .8); let c = c3ramp(pal, hue < .5 ? hue * 2 : 2 - hue * 2);
@@ -1577,8 +1582,8 @@ function drawChromeRings(ctx, w, h, d, t, o) {
   const tint = h2r(C[2] || C[1]); c3draw(ctx, q, w, h, Math.min(h * .3, w * .19), 0, -h * .02, nn => c3chrome(nn, tint));
 }
 function drawChromeThorns(ctx, w, h, d, t, o) {
-  const C = d.colors, a = t / 16 * Math.PI * 2, dm = c3dims(o), S = c3mesh('thorn', dm[0], dm[1]), q = [], dark = lum(C[0]) < .45; c3bg(ctx, w, h, C, dark); const M = c3rotm(.2 + Math.sin(a) * .06, a, 0); S.forEach(s => c3quads(s, M, q));
-  const tint = h2r(C[2] || C[1]); c3draw(ctx, q, w, h, Math.min(h * .44, w * .27), 0, h * .1, nn => c3chrome(nn, tint));
+  const C = d.colors, a = t / 16 * Math.PI * 2, dm = c3dims(o), S = c3mesh('thorn', Math.round(dm[0] * 1.7), Math.round(dm[1] * 1.7)), q = [], dark = lum(C[0]) < .45; c3bg(ctx, w, h, C, dark); const M = c3rotm(.2 + Math.sin(a) * .06, a, 0); S.forEach(s => c3quads(s, M, q));
+  const tint = h2r(C[2] || C[1]); c3draw(ctx, q, w, h, Math.min(h * .44, w * .27), 0, h * .1, nn => c3satin(nn, tint));
 }
 
 const STYLES = [
@@ -1766,7 +1771,7 @@ async function saveBlob(blob, name, noShare) {
 /* ---------- live wallpaper exports ---------- */
 const LOOP = 16;
 function liveHTML(d) {
-  const helpers = { clamp, h2r, r2h, rgba, mix, lum, ramp, rng, hash, vnoise, makeCanvas, grainTile, menuBand, cmdPath, softBg, rr, appleFont, pillScene, chromaBg, c3mixr, c3ramp, c3norm, c3crs, c3dot, c3rotm, c3app, c3grid, c3tube, c3mesh, c3quads, c3draw, c3chrome, c3glass, c3bg, c3dims }, fnn = styleOf(d.style)[2];
+  const helpers = { clamp, h2r, r2h, rgba, mix, lum, ramp, rng, hash, vnoise, makeCanvas, grainTile, menuBand, cmdPath, softBg, rr, appleFont, pillScene, chromaBg, c3mixr, c3ramp, c3norm, c3crs, c3dot, c3rotm, c3app, c3grid, c3tube, c3mesh, c3quads, c3draw, c3chrome, c3satin, c3glass, c3bg, c3dims }, fnn = styleOf(d.style)[2];
   const src = Object.entries(helpers).map(([n, f]) => { const t = f.toString(); return t.startsWith('function') ? t : 'const ' + n + ' = ' + t + ';'; }).join('\n') + '\n' + fnn.toString();
   const D = { style: d.style, colors: d.colors, seed: d.seed, recipe: d.recipe, o: Object.assign({ detail: 50, grain: 45 }, d.o || {}, d.style === 'daysky' ? { realtime: true } : {}) };
   return '<!doctype html><html><head><meta charset="utf-8"><title>' + d.name.replace(/[<>&]/g, '') + ' (Pigment live wallpaper)</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;overflow:hidden;background:' + d.colors[0] + '}canvas{display:block;width:100vw;height:100vh;object-fit:cover}</style></head><body><canvas id="c"></canvas><script>\nlet GRAIN = null;\n' + src +
@@ -1956,7 +1961,7 @@ const saved = () => LS.get('pg_saved', []).filter(d => d && styleOf(d.style));
 function updSaved() { const n = saved().length; $('#savedN').textContent = n ? '(' + n + ')' : ''; }
 function saveDesign(d) { const l = saved(); l.unshift({ id: 'u' + Date.now(), style: d.style, name: d.name, colors: d.colors.slice(), seed: d.seed, o: Object.assign({}, d.o || {}) }); LS.set('pg_saved', l); updSaved(); if (window.cloudAdd) cloudAdd(l[0]); toast('Saved to your collection'); }
 function playlistHTML(list, mins) {
-  const helpers = { clamp, h2r, r2h, rgba, mix, lum, ramp, rng, hash, vnoise, makeCanvas, grainTile, menuBand, cmdPath, softBg, rr, appleFont, pillScene, chromaBg, c3mixr, c3ramp, c3norm, c3crs, c3dot, c3rotm, c3app, c3grid, c3tube, c3mesh, c3quads, c3draw, c3chrome, c3glass, c3bg, c3dims }, styles = [...new Set(list.map(d => d.style))];
+  const helpers = { clamp, h2r, r2h, rgba, mix, lum, ramp, rng, hash, vnoise, makeCanvas, grainTile, menuBand, cmdPath, softBg, rr, appleFont, pillScene, chromaBg, c3mixr, c3ramp, c3norm, c3crs, c3dot, c3rotm, c3app, c3grid, c3tube, c3mesh, c3quads, c3draw, c3chrome, c3satin, c3glass, c3bg, c3dims }, styles = [...new Set(list.map(d => d.style))];
   const src = Object.entries(helpers).map(([n, f]) => { const t = f.toString(); return t.startsWith('function') ? t : 'const ' + n + ' = ' + t + ';'; }).join('\n') + '\n' + styles.map(k => styleOf(k)[2].toString()).join('\n');
   const map = '{' + styles.map(k => k + ':' + styleOf(k)[2].name).join(',') + '}', L = list.map(d => ({ style: d.style, colors: d.colors, seed: d.seed, o: Object.assign({ detail: 50, grain: 45 }, d.o || {}, d.style === 'daysky' ? { realtime: true } : {}) }));
   const run = `const FN = ${map}, L = ${JSON.stringify(L).replace(/</g, '\\u003c')}, MIN = ${mins}, C = [document.getElementById("a"), document.getElementById("b")], X = C.map(c => { c.width = 3840; c.height = 2160; return c.getContext("2d"); }), t0 = performance.now();
@@ -2299,7 +2304,7 @@ function searchHay(d) {
     const md = modeOf(c); if (md === 'none') return [mk(keys[0])]; const out = []; if (md === 'colours') { const ps = (c.pal ? [PALS.find(p => p[0] === c.pal) || PALS[0]] : PALS.slice().sort(() => Math.random() - .5)).slice(0, 12); ps.forEach(pl => out.push({ style: keys[0], colors: pl[1].slice(), seed: Math.floor(Math.random() * 9000) + 1, name: pl[0] + ' ' + styleOf(keys[0])[1], o: {} })); return out; } for (let i = 0; i < Math.max(6, keys.length * 3) && out.length < 24; i++) out.push(mk(keys[i % keys.length])); return out.sort(() => Math.random() - .5);
   }
   function saverHTML(list, c) {
-    const helpers = { clamp, h2r, r2h, rgba, mix, lum, ramp, rng, hash, vnoise, makeCanvas, grainTile, menuBand, cmdPath, softBg, rr, appleFont, pillScene, chromaBg, c3mixr, c3ramp, c3norm, c3crs, c3dot, c3rotm, c3app, c3grid, c3tube, c3mesh, c3quads, c3draw, c3chrome, c3glass, c3bg, c3dims }, styles = [...new Set(list.map(d => d.style))];
+    const helpers = { clamp, h2r, r2h, rgba, mix, lum, ramp, rng, hash, vnoise, makeCanvas, grainTile, menuBand, cmdPath, softBg, rr, appleFont, pillScene, chromaBg, c3mixr, c3ramp, c3norm, c3crs, c3dot, c3rotm, c3app, c3grid, c3tube, c3mesh, c3quads, c3draw, c3chrome, c3satin, c3glass, c3bg, c3dims }, styles = [...new Set(list.map(d => d.style))];
     const src = Object.entries(helpers).map(([n, f]) => { const t = f.toString(); return t.startsWith('function') ? t : 'const ' + n + ' = ' + t + ';'; }).join('\n') + '\n' + styles.map(k => styleOf(k)[2].toString()).join('\n');
     const map = '{' + styles.map(k => k + ':' + styleOf(k)[2].name).join(',') + '}', L = list.map(d => ({ style: d.style, colors: d.colors, seed: d.seed, o: Object.assign({ detail: 50, grain: 45 }, d.o || {}) }));
     const run = `const FN = ${map}, L = ${JSON.stringify(L).replace(/</g, '\\u003c')}, EVERY = ${Math.max(4, c.every || 30)}, CLOCK = ${JSON.stringify(c.clock || 'time')}, DIM = ${+c.dim || 0}, C = [document.getElementById("a"), document.getElementById("b")], X = C.map(k => { k.width = 1920; k.height = 1080; return k.getContext("2d"); }), clk = document.getElementById("clk"), t0 = performance.now();
@@ -2607,7 +2612,7 @@ body.saving #cur{display:none}
 })();
 
 /* ---------- local profile (name + picture), version check ---------- */
-const APP_VERSION = '3.20.0';
+const APP_VERSION = '3.20.1';
 (function () {
   const btn = $('#authBtn'), av = $('#authView'), box = $('#authActs');
   let P = LS.get('pg_profile', null);

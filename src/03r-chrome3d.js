@@ -29,11 +29,16 @@ function c3quads(S, M, out) {
 }
 function c3draw(x, q, w, h, sc, ox, oy, shader) {
   q.sort((a, b) => b.z - a.z); const f = 4.2, proj = p => { const k = f / (f + p[2]); return [w / 2 + ox + p[0] * sc * k, h / 2 + oy - p[1] * sc * k]; };
-  x.lineWidth = Math.max(.6, w / 1600); for (const fc of q) { const c = shader(fc.n), col = 'rgb(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ')'; x.beginPath(); fc.v.forEach((p, k) => { const s = proj(p); k ? x.lineTo(s[0], s[1]) : x.moveTo(s[0], s[1]); }); x.closePath(); x.fillStyle = col; x.strokeStyle = col; x.fill(); x.stroke(); }
+  x.lineWidth = Math.max(.8, w / 1100); for (const fc of q) { const c = shader(fc.n), col = 'rgb(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ')'; x.beginPath(); fc.v.forEach((p, k) => { const s = proj(p); k ? x.lineTo(s[0], s[1]) : x.moveTo(s[0], s[1]); }); x.closePath(); x.fillStyle = col; x.strokeStyle = col; x.fill(); x.stroke(); }
 }
 function c3chrome(n, tint) {
   const nd = -n[2], r = c3norm([2 * nd * n[0], 2 * nd * n[1], 2 * nd * n[2] + 1]), band = Math.pow(.5 + .5 * Math.sin(r[1] * 6.5 + r[0] * 2.5), 4); let v = r[1] > -.05 ? .55 + .45 * r[1] : .05 + .08 * (r[1] + 1); v = v * .6 + band * .55;
   v = clamp(v + Math.pow(clamp(c3dot(r, c3norm([.4, .8, -.4])), 0, 1), 40) * 1.4, 0, 1); v = Math.pow(v, 1.25); const edge = Math.pow(1 - Math.abs(nd), 2.2) * .09; return c3mixr([v * 255, v * 255, v * 255], tint, .12 + edge);
+}
+function c3satin(n, tint) {
+  const nd = -n[2], r = c3norm([2 * nd * n[0], 2 * nd * n[1], 2 * nd * n[2] + 1]), key = clamp(c3dot(n, c3norm([-.45, .6, -.65])), 0, 1), rim = Math.pow(1 - Math.abs(nd), 2.4);
+  let v = .08 + .62 * Math.pow(key, 1.5) + .2 * (.5 + .5 * r[1]) + .22 * rim; v += Math.pow(clamp(c3dot(r, c3norm([.35, .75, -.45])), 0, 1), 9) * .35; v = clamp(v, 0, 1);
+  return c3mixr([v * 255, v * 255, v * 255], tint, .17 + rim * .1);
 }
 function c3glass(n, pal, shift) {
   const nd = -n[2], fr = Math.pow(1 - Math.abs(nd), 1.6), r = c3norm([2 * nd * n[0], 2 * nd * n[1], 2 * nd * n[2] + 1]), hue = ((fr * 1.1 + r[1] * .35 + r[0] * .25 + shift + 2) % 1), body = .18 + .82 * Math.pow(fr, .8); let c = c3ramp(pal, hue < .5 ? hue * 2 : 2 - hue * 2);
@@ -56,6 +61,6 @@ function drawChromeRings(ctx, w, h, d, t, o) {
   const tint = h2r(C[2] || C[1]); c3draw(ctx, q, w, h, Math.min(h * .3, w * .19), 0, -h * .02, nn => c3chrome(nn, tint));
 }
 function drawChromeThorns(ctx, w, h, d, t, o) {
-  const C = d.colors, a = t / 16 * Math.PI * 2, dm = c3dims(o), S = c3mesh('thorn', dm[0], dm[1]), q = [], dark = lum(C[0]) < .45; c3bg(ctx, w, h, C, dark); const M = c3rotm(.2 + Math.sin(a) * .06, a, 0); S.forEach(s => c3quads(s, M, q));
-  const tint = h2r(C[2] || C[1]); c3draw(ctx, q, w, h, Math.min(h * .44, w * .27), 0, h * .1, nn => c3chrome(nn, tint));
+  const C = d.colors, a = t / 16 * Math.PI * 2, dm = c3dims(o), S = c3mesh('thorn', Math.round(dm[0] * 1.7), Math.round(dm[1] * 1.7)), q = [], dark = lum(C[0]) < .45; c3bg(ctx, w, h, C, dark); const M = c3rotm(.2 + Math.sin(a) * .06, a, 0); S.forEach(s => c3quads(s, M, q));
+  const tint = h2r(C[2] || C[1]); c3draw(ctx, q, w, h, Math.min(h * .44, w * .27), 0, h * .1, nn => c3satin(nn, tint));
 }
