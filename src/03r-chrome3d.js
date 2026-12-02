@@ -48,6 +48,12 @@ function c3mirror(n, tint, dark) {
   v = clamp(v, 0, 1); const k = Math.pow(v, 1.1), hl = clamp(v * 1.2 - .25, 0, 1) * .3;
   return c3mixr([k * 255, k * 255, k * 255], tint, hl);
 }
+function c3silver(n, tint) {
+  const nd = -n[2], r = c3norm([2 * nd * n[0], 2 * nd * n[1], 2 * nd * n[2] + 1]), y = r[1], sm = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
+  let v = .3 + .5 * sm(-.3, .7, y) - .14 * Math.exp(-Math.pow((y + .05) / .08, 2)) + .3 * Math.exp(-Math.pow((r[0] + .3) / .25, 2)) * sm(-.3, .3, y) + .18 * Math.sin(r[0] * 5 + y * 3) + .12 * sm(-1, -.4, -y) + .14 * Math.exp(-Math.pow((r[0] - .35) / .22, 2));
+  v += Math.pow(clamp(c3dot(r, c3norm([-.4, .7, -.55])), 0, 1), 14) * .6 + Math.pow(1 - Math.abs(nd), 3) * .12; v = clamp(v, 0, 1);
+  const k = v * 255; return c3mixr([k, k * 1.01, k * 1.03], tint, .12);
+}
 function c3glass(n, pal, shift) {
   const nd = -n[2], fr = Math.pow(1 - Math.abs(nd), 1.6), r = c3norm([2 * nd * n[0], 2 * nd * n[1], 2 * nd * n[2] + 1]), hue = ((fr * 1.1 + r[1] * .35 + r[0] * .25 + shift + 2) % 1), body = .18 + .82 * Math.pow(fr, .8); let c = c3ramp(pal, hue < .5 ? hue * 2 : 2 - hue * 2);
   const sp = Math.pow(clamp(c3dot(r, c3norm([.5, .7, -.5])), 0, 1), 30) + Math.pow(clamp(c3dot(r, c3norm([-.6, -.2, -.6])), 0, 1), 18) * .3; return [clamp(c[0] * body + 255 * sp, 0, 255), clamp(c[1] * body + 255 * sp, 0, 255), clamp(c[2] * body + 255 * sp, 0, 255)];
@@ -104,5 +110,5 @@ function drawChromeRings(ctx, w, h, d, t, o) {
 }
 function drawChromeThorns(ctx, w, h, d, t, o) {
   const C = d.colors, a = t / 16 * Math.PI * 2, S = c3mesh('thorn', 90, 40), dark = lum(C[0]) < .45, M = c3rotm(.2 + Math.sin(a) * .06, a, 0), tint = h2r(C[2] || C[1]);
-  c3bg(ctx, w, h, C, dark); c3render(ctx, w, h, S.map(s => c3xf(s, M)), Math.min(h * .44, w * .27), 0, h * .1, nn => c3satin(nn, tint));
+  c3bg(ctx, w, h, C, dark); c3render(ctx, w, h, S.map(s => c3xf(s, M)), Math.min(h * .44, w * .27), 0, h * .1, nn => c3silver(nn, tint));
 }

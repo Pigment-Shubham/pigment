@@ -1,5 +1,7 @@
 # Changelog
 
+## 3.22.2 – Chrome Thorns gets a polished silver metal finish
+
 ## 3.22.1 – Chrome Thorns returns to its original four-horn design, now with smooth per-pixel shading
 
 ## 3.22.0 – Chroma section adds Chrome Slats, Feathers, Chevron Stack, Chroma Silk, Chrome Blades, Chrome Coil, Mirror Ring and Glass Loop; 3D wallpapers now shade every pixel smoothly
