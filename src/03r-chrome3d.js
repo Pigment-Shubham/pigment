@@ -44,13 +44,25 @@ function c3glass(n, pal, shift) {
   const nd = -n[2], fr = Math.pow(1 - Math.abs(nd), 1.6), r = c3norm([2 * nd * n[0], 2 * nd * n[1], 2 * nd * n[2] + 1]), hue = ((fr * 1.1 + r[1] * .35 + r[0] * .25 + shift + 2) % 1), body = .18 + .82 * Math.pow(fr, .8); let c = c3ramp(pal, hue < .5 ? hue * 2 : 2 - hue * 2);
   const sp = Math.pow(clamp(c3dot(r, c3norm([.5, .7, -.5])), 0, 1), 30) + Math.pow(clamp(c3dot(r, c3norm([-.6, -.2, -.6])), 0, 1), 18) * .3; return [clamp(c[0] * body + 255 * sp, 0, 255), clamp(c[1] * body + 255 * sp, 0, 255), clamp(c[2] * body + 255 * sp, 0, 255)];
 }
+function c3glow(n, pal, shift) {
+  const nd = -n[2], rim = Math.pow(1 - Math.abs(nd), 1.8), r = c3norm([2 * nd * n[0], 2 * nd * n[1], 2 * nd * n[2] + 1]);
+  const band = Math.pow(.5 + .5 * Math.sin(r[1] * 3.2 + r[0] * 1.4 + shift * 6), 2), up = r[1] > -.05 ? .5 + .5 * r[1] : .06;
+  const c = c3ramp(pal, clamp(.5 + .5 * Math.sin(r[0] * 2.4 + r[1] * 1.6 + shift * 5), 0, 1)), m = clamp(up * .5 + band * .6, 0, 1), sp = Math.pow(clamp(c3dot(r, c3norm([.4, .8, -.4])), 0, 1), 30) * .9;
+  const g = .6 * rim + .1;
+  return [clamp(m * 135 + c[0] * g * 1.5 + 255 * sp, 0, 255), clamp(m * 135 + c[1] * g * 1.5 + 255 * sp, 0, 255), clamp(m * 135 + c[2] * g * 1.5 + 255 * sp, 0, 255)];
+}
+function c3bloom(x, w, h, k, a) {
+  const sw = Math.max(16, Math.round(w / k)), sh = Math.max(9, Math.round(h / k)), c = makeCanvas(sw, sh), cx = c.getContext('2d'); cx.imageSmoothingEnabled = true; cx.drawImage(x.canvas, 0, 0, sw, sh);
+  const c2 = makeCanvas(sw >> 1 || 8, sh >> 1 || 8), x2 = c2.getContext('2d'); x2.drawImage(c, 0, 0, c2.width, c2.height);
+  x.save(); x.globalCompositeOperation = 'lighter'; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.globalAlpha = a; x.drawImage(c2, 0, 0, w, h); x.globalAlpha = a * .6; x.drawImage(c, 0, 0, w, h); x.restore();
+}
 function c3bg(x, w, h, C, dark) {
   const base = dark ? mix(C[0], '#000000', lum(C[0]) > .45 ? .84 : .5) : mix(C[0], '#ffffff', lum(C[0]) > .45 ? .55 : .8), g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, dark ? base : mix(base, '#ffffff', .3)); g.addColorStop(1, dark ? mix(base, '#000000', .5) : mix(base, '#000000', .28)); x.fillStyle = g; x.fillRect(0, 0, w, h);
   const r = x.createRadialGradient(w / 2, h * .5, 0, w / 2, h * .5, h * .8); r.addColorStop(0, dark ? rgba(C[2] || C[1], .2) : 'rgba(255,255,255,.5)'); r.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = r; x.fillRect(0, 0, w, h);
 }
 function c3dims(o) { return [Math.round(60 + o.detail * 1.8), Math.round(16 + o.detail * .5)]; }
 function drawChromeKnot(ctx, w, h, d, t, o) {
-  const C = d.colors, a = t / 16 * Math.PI * 2, dm = c3dims(o), S = c3mesh('knot', dm[0], dm[1]), q = []; c3bg(ctx, w, h, C, true); c3quads(S, c3rotm(.5 + Math.sin(a) * .25, a, Math.cos(a) * .2), q); const pal = C.slice(1); c3draw(ctx, q, w, h, Math.min(h * .42, w * .26), 0, 0, n => c3glass(n, pal, Math.sin(a) * .15));
+  const C = d.colors, a = t / 16 * Math.PI * 2, dm = c3dims(o), S = c3mesh('knot', Math.round(dm[0] * 1.7), Math.round(dm[1] * 1.7)), q = []; c3bg(ctx, w, h, C, true); c3quads(S, c3rotm(.5 + Math.sin(a) * .25, a, Math.cos(a) * .2), q); const pal = C.slice(1); c3draw(ctx, q, w, h, Math.min(h * .42, w * .26), 0, 0, n => c3glow(n, pal, Math.sin(a) * .15)); c3bloom(ctx, w, h, 10, .55);
 }
 function drawChromeLoop(ctx, w, h, d, t, o) {
   const C = d.colors, a = t / 16 * Math.PI * 2, dm = c3dims(o), S = c3mesh('loop', dm[0], dm[1]), q = []; c3bg(ctx, w, h, C, true); c3quads(S, c3rotm(.25 + Math.sin(a) * .2, Math.sin(a) * .5, Math.cos(a) * .1), q); const pal = C.slice(1); c3draw(ctx, q, w, h, Math.min(h * .5, w * .3), 0, 0, n => c3glass(n, pal, Math.sin(a) * .1));

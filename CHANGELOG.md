@@ -1,5 +1,7 @@
 # Changelog
 
+## 3.20.2 – Chrome Knot is now a glowing metallic knot with bloom, and smoother
+
 ## 3.20.1 – Chrome Thorns is smoother (finer mesh) with a satin matte-metal finish
 
 ## 3.20.0 – Chroma section gains four chrome and glass sculptures: Chrome Knot, Glass Loop, Chrome Rings and Chrome Thorns
