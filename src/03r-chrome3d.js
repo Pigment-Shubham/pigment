@@ -111,7 +111,18 @@ function drawChromeRings(ctx, w, h, d, t, o) {
   for (let i = 0; i < n; i++) { const ofs = (i - (n - 1) / 2) * .5, M = c3rotm(.15, .9 + i * .33 + Math.sin(a + i * .5) * .2, a + i * .45), R = { P: S.P.map(r => r.map(p => { const v = c3app(M, p); return [v[0] + ofs * 1.05, v[1] - Math.abs(ofs) * .06, v[2]]; })), N: S.N.map(r => r.map(p => c3app(M, p))), nu: S.nu, nv: S.nv }; c3quads(R, [[1, 0, 0], [0, 1, 0], [0, 0, 1]], q); }
   const tint = h2r(C[2] || C[1]); c3draw(ctx, q, w, h, Math.min(h * .3, w * .19), 0, -h * .02, nn => c3chrome(nn, tint));
 }
+function c3crown(n, nu, nv) {
+  c3crown.c = c3crown.c || {}; const id = n + '_' + nu + '_' + nv; if (c3crown.c[id]) return c3crown.c[id];
+  const T = Math.PI * 2, R = .72, m = [];
+  m.push(c3tube(u => [R * Math.cos(u), -.5, R * Math.sin(u)], [.11, .11], nu * 2, nv, null));
+  m.push(c3tube(u => [R * .985 * Math.cos(u), -.3, R * .985 * Math.sin(u)], [.045, .045], nu * 2, Math.round(nv * .7), null));
+  for (let k = 0; k < n; k++) {
+    const ph = k / n * T, hg = k % 2 ? .85 : 1.3, cx = Math.cos(ph), sz = Math.sin(ph);
+    m.push(c3tube(u => { const s = u / T; return [R * cx + cx * .3 * s * s, -.5 + hg * s, R * sz + sz * .3 * s * s]; }, u => { const s = u / T, r = .15 * Math.pow(Math.max(0, 1 - s), .85) + .005; return [r, r]; }, nu, nv, null));
+  }
+  return c3crown.c[id] = m;
+}
 function drawChromeThorns(ctx, w, h, d, t, o) {
-  const C = d.colors, a = t / 16 * Math.PI * 2, S = c3mesh('thorn', 90, 40), dark = lum(C[0]) < .45, M = c3rotm(.2 + Math.sin(a) * .06, a, 0), tint = h2r(C[2] || C[1]), sc = Math.min(h * .4, w * .26);
+  const C = d.colors, a = t / 16 * Math.PI * 2, n = 2 * Math.round(2 + (o.detail == null ? 50 : o.detail) * .025), S = c3crown(n, 70, 28), dark = lum(C[0]) < .45, M = c3rotm(.38 + Math.sin(a) * .05, a, 0), tint = h2r(C[2] || C[1]), sc = Math.min(h * .43, w * .26);
   c3bg(ctx, w, h, C, dark); c3render(ctx, w, h, S.map(s => c3xf(s, M)), sc, 0, sc * .1, nn => c3silver(nn, tint));
 }

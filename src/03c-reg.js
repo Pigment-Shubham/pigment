@@ -13,7 +13,7 @@ const STYLES = [
   ['fireflies', 'Fireflies', drawFireflies, true, 'Glowing fireflies over dark grass', 'Forest'],
   
 
-  ['chromethorns', 'Chrome Thorns', drawChromeThorns, true, 'Polished silver horns, slowly turning', 'Winter Frost'],
+  ['chromethorns', 'Chrome Thorns', drawChromeThorns, true, 'A silver crown, slowly turning. Detail sets the number of spikes', 'Winter Frost'],
   ['chromaslats', 'Chrome Slats', drawChromaSlats, true, 'Diagonal metal slats catching coloured light', 'Graphite'], ['chromafeathers', 'Chrome Feathers', drawChromaFeathers, true, 'Fans of glowing feathers on black', 'Blueberry'], ['chromachevrons', 'Chevron Stack', drawChromaChevrons, true, 'A row of glass diamonds glowing from below', 'Blueberry'], ['chromasilk', 'Chroma Silk', drawChromaSilk, true, 'Satin folds of light drifting across the dark', 'Ember'],
   ['chromablades', 'Chrome Blades', drawChromaBlades, true, 'Stepped blades lit by a moving colour band', 'Deep Sea'], ['chromacoil', 'Chrome Coil', drawChromaCoil, true, 'A ribbed chrome spiral, slowly twisting', 'Graphite'], ['mirrorring', 'Mirror Ring', drawMirrorRing, true, 'A twisted black mirror ring, turning', 'Winter Frost'], ['chromeloop', 'Glass Loop', drawChromeLoop, true, 'A glowing figure-eight loop of glass', 'Dusk'],
   ['chromeknot', 'Chrome Knot', drawChromeKnot, true, 'An iridescent glass knot, slowly turning', 'Blueberry'], ['chromeloop', 'Glass Loop', drawChromeLoop, true, 'A glowing figure-eight loop of glass', 'Dusk'], ['chromerings', 'Chrome Rings', drawChromeRings, true, 'Twisting chrome rings in a row', 'Graphite'], ['chromethorns', 'Chrome Thorns', drawChromeThorns, true, 'Sharp chrome horns on a soft backdrop', 'Winter Frost'],

@@ -1,5 +1,7 @@
 # Changelog
 
+## 3.23.1 – Chrome Thorns is now a silver crown; the Detail slider sets how many spikes it has
+
 ## 3.23.0 – Chrome Thorns is bigger and richer: layered crowns of horns on a domed base
 
 ## 3.22.2 – Chrome Thorns gets a polished silver metal finish
