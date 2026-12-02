@@ -20,7 +20,10 @@ function c3mesh(key, nu, nv) {
   else if (key === 'loop') m = c3tube(u => [Math.sin(u) * .95, Math.sin(2 * u) * .5, Math.cos(u) * .3], [.16, .3], nu, nv, u => u * 1.5);
   else if (key === 'mring') m = c3tube(u => [Math.cos(u) * .62, Math.sin(u) * .62, 0], [.1, .36], nu, nv, u => u * .5);
   else if (key === 'ring') m = c3tube(u => [Math.cos(u) * .62, Math.sin(u) * .62, 0], [.07, .3], nu, nv, u => u);
-  else { const T = Math.PI * 2, horn = c3tube(u => { const s = u / T; return [Math.pow(s, 1.1) * .9, -.55 + s * 1.9 - .49 * s * s, 0]; }, u => { const s = u / T, r = .2 * Math.pow(Math.max(0, 1 - s), .9) + .004; return [r, r]; }, nu, nv, null); m = []; for (let k = 0; k < 4; k++) { const R = c3rotm(0, k * T / 4 + .4, 0); m.push({ P: horn.P.map(r => r.map(p => c3app(R, p))), N: horn.N.map(r => r.map(p => c3app(R, p))), nu: horn.nu, nv: horn.nv }); } }
+  else { const T = Math.PI * 2, mk = (sx, sy, rr, pw, nuu, nvv) => c3tube(u => { const s = u / T; return [Math.pow(s, 1.1) * .9 * sx, -.55 + (s * 1.9 - .49 * s * s) * sy, 0]; }, u => { const s = u / T, r = rr * Math.pow(Math.max(0, 1 - s), pw) + .004; return [r, r]; }, nuu, nvv, null); m = [];
+    const put = (g, yaw, lift) => { const R = c3rotm(0, yaw, 0); m.push({ P: g.P.map(r => r.map(p => { const v = c3app(R, p); return [v[0], v[1] + (lift || 0), v[2]]; })), N: g.N.map(r => r.map(p => c3app(R, p))), nu: g.nu, nv: g.nv }); };
+    const A = mk(1, 1, .2, .9, nu, nv), B = mk(1.3, .66, .15, .9, Math.round(nu * .8), Math.round(nv * .8)), Cc = mk(1.8, .32, .08, .9, Math.round(nu * .6), Math.round(nv * .6)), D = mk(.55, .98, .12, .9, Math.round(nu * .8), Math.round(nv * .8)), Cap = mk(0, .18, .34, .5, Math.round(nu * .5), nv);
+    for (let k = 0; k < 4; k++) put(A, k * T / 4 + .4); for (let k = 0; k < 6; k++) put(B, k * T / 6 + .1, -.02); for (let k = 0; k < 8; k++) put(Cc, k * T / 8 + .3, -.04); for (let k = 0; k < 3; k++) put(D, k * T / 3 + .9, -.01); put(Cap, 0, -.05); }
   return c3mesh.c[id] = m;
 }
 function c3quads(S, M, out) {
@@ -101,7 +104,7 @@ function drawChromeKnot(ctx, w, h, d, t, o) {
 }
 function drawChromeLoop(ctx, w, h, d, t, o) {
   const C = d.colors, a = t / 16 * Math.PI * 2, S = c3mesh('loop', 110, 44), pal = C.slice(1); c3bg(ctx, w, h, C, true);
-  c3render(ctx, w, h, [c3xf(S, c3rotm(.25 + Math.sin(a) * .2, Math.sin(a) * .5, Math.cos(a) * .1))], Math.min(h * .5, w * .3), 0, 0, n => c3glass(n, pal, Math.sin(a) * .1));
+  c3render(ctx, w, h, [c3xf(S, c3rotm(.25 + Math.sin(a) * .2, Math.sin(a) * .5, Math.cos(a) * .1))], Math.min(h * .4, w * .26), 0, 0, n => c3glass(n, pal, Math.sin(a) * .1));
 }
 function drawChromeRings(ctx, w, h, d, t, o) {
   const C = d.colors, a = t / 16 * Math.PI * 2, dm = c3dims(o), S = c3mesh('ring', dm[0], dm[1]), q = [], n = 7, dark = lum(C[0]) < .45; c3bg(ctx, w, h, C, dark);
@@ -109,6 +112,6 @@ function drawChromeRings(ctx, w, h, d, t, o) {
   const tint = h2r(C[2] || C[1]); c3draw(ctx, q, w, h, Math.min(h * .3, w * .19), 0, -h * .02, nn => c3chrome(nn, tint));
 }
 function drawChromeThorns(ctx, w, h, d, t, o) {
-  const C = d.colors, a = t / 16 * Math.PI * 2, S = c3mesh('thorn', 90, 40), dark = lum(C[0]) < .45, M = c3rotm(.2 + Math.sin(a) * .06, a, 0), tint = h2r(C[2] || C[1]);
-  c3bg(ctx, w, h, C, dark); c3render(ctx, w, h, S.map(s => c3xf(s, M)), Math.min(h * .44, w * .27), 0, h * .1, nn => c3silver(nn, tint));
+  const C = d.colors, a = t / 16 * Math.PI * 2, S = c3mesh('thorn', 90, 40), dark = lum(C[0]) < .45, M = c3rotm(.2 + Math.sin(a) * .06, a, 0), tint = h2r(C[2] || C[1]), sc = Math.min(h * .4, w * .26);
+  c3bg(ctx, w, h, C, dark); c3render(ctx, w, h, S.map(s => c3xf(s, M)), sc, 0, sc * .1, nn => c3silver(nn, tint));
 }

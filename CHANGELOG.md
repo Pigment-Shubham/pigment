@@ -1,5 +1,7 @@
 # Changelog
 
+## 3.23.0 – Chrome Thorns is bigger and richer: layered crowns of horns on a domed base
+
 ## 3.22.2 – Chrome Thorns gets a polished silver metal finish
 
 ## 3.22.1 – Chrome Thorns returns to its original four-horn design, now with smooth per-pixel shading
