@@ -1,5 +1,7 @@
 # Changelog
 
+## 3.20.0 – Chroma section gains four chrome and glass sculptures: Chrome Knot, Glass Loop, Chrome Rings and Chrome Thorns
+
 ## 3.19.0 – new Chroma section: Chroma Curtains, Chroma Strands and Chroma Prism glowing-line wallpapers in every palette
 
 ## 3.18.0 – default fonts are now Bricolage Grotesque and Inter; Music tab, Spotify and the music wall pages removed
