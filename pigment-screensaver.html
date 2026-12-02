@@ -1482,6 +1482,43 @@ function drawPillWave(ctx, w, h, d, t, o) { pillScene(ctx, w, h, d, t, o, 1); }
 function drawPillFan(ctx, w, h, d, t, o) { pillScene(ctx, w, h, d, t, o, 2); }
 function drawPillNight(ctx, w, h, d, t, o) { pillScene(ctx, w, h, d, t, o, 3); }
 
+/* ---------- Chroma: glowing lines and light on dark ---------- */
+function chromaBg(ctx, w, h, C) { const base = mix(C[0], '#000000', lum(C[0]) > .45 ? .84 : .5), g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, base); g.addColorStop(1, mix(base, '#000000', .55)); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); }
+function drawChromaCurtains(ctx, w, h, d, t, o) {
+  const C = d.colors, a = t / 16 * Math.PI * 2, N = 26 + Math.round(o.detail * .36), seg = 44, pal = ramp(C.slice(1), N); chromaBg(ctx, w, h, C);
+  for (let pass = 0; pass < 2; pass++) {
+    ctx.globalCompositeOperation = pass ? 'lighter' : 'source-over';
+    for (let i = 0; i < N; i++) {
+      const u = i / (N - 1), base = (u * 1.25 - .125) * w, Lp = [], Rp = [];
+      for (let s = 0; s <= seg; s++) {
+        const v = s / seg, y = (v * 1.2 - .1) * h, cx0 = base + Math.sin(v * 3.1 + i * .33 + a) * w * .035 + Math.cos(v * 6 - i * .2 + 2 * a) * w * .012, sw = Math.pow(.5 + .5 * Math.sin(u * 7 + v * 2.4 - a), 3), wd = (w / N) * (.06 + (pass ? .35 : .7) * sw);
+        Lp.push([cx0 - wd, y]); Rp.push([cx0 + wd, y]);
+      }
+      ctx.beginPath(); Lp.forEach((p, k) => k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); for (let k = Rp.length - 1; k >= 0; k--) ctx.lineTo(Rp[k][0], Rp[k][1]); ctx.closePath();
+      const g = ctx.createLinearGradient(0, 0, 0, h), lite = mix(pal[i], '#ffffff', .3); g.addColorStop(0, rgba(pal[i], pass ? .25 : .9)); g.addColorStop(.5, rgba(lite, pass ? .35 : .95)); g.addColorStop(1, rgba(pal[i], pass ? .25 : .85)); ctx.fillStyle = g; ctx.fill();
+    }
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+function drawChromaStrands(ctx, w, h, d, t, o) {
+  const C = d.colors, a = t / 16 * Math.PI * 2, N = 120 + Math.round(o.detail * 2.8), pal = ramp(C.slice(1), 24), r = rng(d.seed || 5), k = w / 1920; chromaBg(ctx, w, h, C); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+  const ang = (px, py) => Math.sin(px * 2.1 + a) + Math.cos(py * 2.6 - a) + Math.sin((px + py) * 1.6 + 2 * a) * .7;
+  for (let i = 0; i < N; i++) {
+    const sx = r() * 1.2 - .1, sy = r() * 1.2 - .1, col = pal[Math.floor(r() * 24)];
+    for (let p = 0; p < 2; p++) { ctx.beginPath(); let qx = sx, qy = sy; ctx.moveTo(qx * w, qy * h); for (let s = 0; s < 64; s++) { const an = ang(qx, qy); qx += Math.cos(an) * .011; qy += Math.sin(an) * .011 * (w / h); ctx.lineTo(qx * w, qy * h); } ctx.strokeStyle = rgba(col, p ? .9 : .09); ctx.lineWidth = (p ? 2.2 : 6) * k; ctx.stroke(); }
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+function drawChromaPrism(ctx, w, h, d, t, o) {
+  const C = d.colors, a = t / 16 * Math.PI * 2, M = 70 + Math.round(o.detail), pal = ramp(C.slice(1), M), ox = w * .08, oy = h * 1.08, R = Math.hypot(w, h) * 1.15; chromaBg(ctx, w, h, C); ctx.globalCompositeOperation = 'lighter';
+  for (let pass = 0; pass < 2; pass++) for (let i = 0; i < M; i++) {
+    const u = i / (M - 1), an = -(.08 + u * 1.38) + Math.sin(a) * .04, pw = .004 + .01 * Math.pow(.5 + .5 * Math.sin(u * 9 + a), 2) * (pass ? .5 : 1.4), col = pal[Math.max(0, Math.min(M - 1, Math.round((u + .12 * Math.sin(a + u * 5)) * (M - 1))))];
+    ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + Math.cos(an - pw) * R, oy + Math.sin(an - pw) * R); ctx.lineTo(ox + Math.cos(an + pw) * R, oy + Math.sin(an + pw) * R); ctx.closePath();
+    const g = ctx.createLinearGradient(ox, oy, ox + Math.cos(an) * R, oy + Math.sin(an) * R); g.addColorStop(0, rgba(col, 0)); g.addColorStop(.35, rgba(col, pass ? .22 : .06)); g.addColorStop(1, rgba(mix(col, '#ffffff', .25), pass ? .45 : .1)); ctx.fillStyle = g; ctx.fill();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+
 const STYLES = [
   ['grain', 'Grain', drawGrain, true, 'Soft colour fields with film grain', 'Sorbet'], 
   ['dunes', 'Dunes', drawDunes, true, 'Layered hills under a low sun', 'Lagoon'], ['halftone', 'Halftone', drawHalftone, true, 'A dot screen that breathes', 'Candy'],
@@ -1497,6 +1534,7 @@ const STYLES = [
   ['fireflies', 'Fireflies', drawFireflies, true, 'Glowing fireflies over dark grass', 'Forest'],
   
   
+  ['chromacurtains', 'Chroma Curtains', drawChromaCurtains, true, 'Glowing bands that swell into light', 'Deep Sea'], ['chromastrands', 'Chroma Strands', drawChromaStrands, true, 'Fine coloured fibres flowing like threads', 'Neon'], ['chromaprism', 'Chroma Prism', drawChromaPrism, true, 'A fan of thin blades breathing with light', 'Ember'],
   ['brandlogo', 'Pigment Logo', drawBrandLogo, true, 'The Pigment drop and name, floating', 'Sorbet'],
   ['brandtype', 'Pigment Type', drawBrandType, true, 'Big PIGMENT lettering sliding in rows', 'Poster'], ['branddrops', 'Pigment Drops', drawBrandDrops, true, 'A field of breathing drops', 'Candy'],
   ['eq', 'Equalizer', drawEQ, true, 'Music bars that dance to a steady beat', 'Neon'], ['pulse', 'Beat Pulse', drawPulse, true, 'Rings thump out on every beat', 'Ember'],
@@ -1542,7 +1580,7 @@ const STYLES = [
 ];
 const PHOTO_ENTRY = ['photo', 'Photo', drawPhoto, false, 'Your own picture, fitted to the screen', 'Sorbet'];
 /* vibes: browse by look and feel */
-const VIBES = [['Soft', 'grain silk marble frosted paper aurora waves bubbles'], ['Retro', 'sungrid vinyl sunburst halftone'], ['Nature', 'dunes contours ripples fireflies aurora'], ['Tech', 'hexgrid constellation orbits metaballs bloom'], ['Craft', 'paper mosaic shapes bars'], ['Music', 'eq pulse vinyl wavebeat'], ['Scenes', 'weathersky campfire rainwindow moonphase leaves pixeldusk stormhills lake sea blossom fireworks warp aurora'], ['Designer', 'liquidmetal lavalamp tarot rosewindow liquid frosted grain silk'], ['Pills', 'pillrow pillwave pillfan pillnight'], ['Pigment', 'brandlogo brandtype branddrops']];
+const VIBES = [['Soft', 'grain silk marble frosted paper aurora waves bubbles'], ['Retro', 'sungrid vinyl sunburst halftone'], ['Nature', 'dunes contours ripples fireflies aurora'], ['Tech', 'hexgrid constellation orbits metaballs bloom'], ['Craft', 'paper mosaic shapes bars'], ['Music', 'eq pulse vinyl wavebeat'], ['Scenes', 'weathersky campfire rainwindow moonphase leaves pixeldusk stormhills lake sea blossom fireworks warp aurora'], ['Designer', 'liquidmetal lavalamp tarot rosewindow liquid frosted grain silk'], ['Pills', 'pillrow pillwave pillfan pillnight'], ['Pigment', 'brandlogo brandtype branddrops'], ['Chroma', 'chromacurtains chromastrands chromaprism']];
 const CUSTOM_ENTRY = ['custom', 'Custom', drawRecipe, true, 'A one-off composition invented by the assistant', 'Sorbet'];
 const styleOf = k => k === 'photo' ? PHOTO_ENTRY : k === 'custom' ? CUSTOM_ENTRY : STYLES.find(s => s[0] === k);
 /* Calm strip along the top edge so a Mac menu bar stays readable on desktop wallpapers. */
@@ -1665,7 +1703,7 @@ async function saveBlob(blob, name, noShare) {
 /* ---------- live wallpaper exports ---------- */
 const LOOP = 16;
 function liveHTML(d) {
-  const helpers = { clamp, h2r, r2h, rgba, mix, lum, ramp, rng, hash, vnoise, makeCanvas, grainTile, menuBand, cmdPath, softBg, rr, appleFont, pillScene }, fnn = styleOf(d.style)[2];
+  const helpers = { clamp, h2r, r2h, rgba, mix, lum, ramp, rng, hash, vnoise, makeCanvas, grainTile, menuBand, cmdPath, softBg, rr, appleFont, pillScene, chromaBg }, fnn = styleOf(d.style)[2];
   const src = Object.entries(helpers).map(([n, f]) => { const t = f.toString(); return t.startsWith('function') ? t : 'const ' + n + ' = ' + t + ';'; }).join('\n') + '\n' + fnn.toString();
   const D = { style: d.style, colors: d.colors, seed: d.seed, recipe: d.recipe, o: Object.assign({ detail: 50, grain: 45 }, d.o || {}, d.style === 'daysky' ? { realtime: true } : {}) };
   return '<!doctype html><html><head><meta charset="utf-8"><title>' + d.name.replace(/[<>&]/g, '') + ' (Pigment live wallpaper)</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;overflow:hidden;background:' + d.colors[0] + '}canvas{display:block;width:100vw;height:100vh;object-fit:cover}</style></head><body><canvas id="c"></canvas><script>\nlet GRAIN = null;\n' + src +
@@ -1855,7 +1893,7 @@ const saved = () => LS.get('pg_saved', []).filter(d => d && styleOf(d.style));
 function updSaved() { const n = saved().length; $('#savedN').textContent = n ? '(' + n + ')' : ''; }
 function saveDesign(d) { const l = saved(); l.unshift({ id: 'u' + Date.now(), style: d.style, name: d.name, colors: d.colors.slice(), seed: d.seed, o: Object.assign({}, d.o || {}) }); LS.set('pg_saved', l); updSaved(); if (window.cloudAdd) cloudAdd(l[0]); toast('Saved to your collection'); }
 function playlistHTML(list, mins) {
-  const helpers = { clamp, h2r, r2h, rgba, mix, lum, ramp, rng, hash, vnoise, makeCanvas, grainTile, menuBand, cmdPath, softBg, rr, appleFont, pillScene }, styles = [...new Set(list.map(d => d.style))];
+  const helpers = { clamp, h2r, r2h, rgba, mix, lum, ramp, rng, hash, vnoise, makeCanvas, grainTile, menuBand, cmdPath, softBg, rr, appleFont, pillScene, chromaBg }, styles = [...new Set(list.map(d => d.style))];
   const src = Object.entries(helpers).map(([n, f]) => { const t = f.toString(); return t.startsWith('function') ? t : 'const ' + n + ' = ' + t + ';'; }).join('\n') + '\n' + styles.map(k => styleOf(k)[2].toString()).join('\n');
   const map = '{' + styles.map(k => k + ':' + styleOf(k)[2].name).join(',') + '}', L = list.map(d => ({ style: d.style, colors: d.colors, seed: d.seed, o: Object.assign({ detail: 50, grain: 45 }, d.o || {}, d.style === 'daysky' ? { realtime: true } : {}) }));
   const run = `const FN = ${map}, L = ${JSON.stringify(L).replace(/</g, '\\u003c')}, MIN = ${mins}, C = [document.getElementById("a"), document.getElementById("b")], X = C.map(c => { c.width = 3840; c.height = 2160; return c.getContext("2d"); }), t0 = performance.now();
@@ -2198,7 +2236,7 @@ function searchHay(d) {
     const md = modeOf(c); if (md === 'none') return [mk(keys[0])]; const out = []; if (md === 'colours') { const ps = (c.pal ? [PALS.find(p => p[0] === c.pal) || PALS[0]] : PALS.slice().sort(() => Math.random() - .5)).slice(0, 12); ps.forEach(pl => out.push({ style: keys[0], colors: pl[1].slice(), seed: Math.floor(Math.random() * 9000) + 1, name: pl[0] + ' ' + styleOf(keys[0])[1], o: {} })); return out; } for (let i = 0; i < Math.max(6, keys.length * 3) && out.length < 24; i++) out.push(mk(keys[i % keys.length])); return out.sort(() => Math.random() - .5);
   }
   function saverHTML(list, c) {
-    const helpers = { clamp, h2r, r2h, rgba, mix, lum, ramp, rng, hash, vnoise, makeCanvas, grainTile, menuBand, cmdPath, softBg, rr, appleFont, pillScene }, styles = [...new Set(list.map(d => d.style))];
+    const helpers = { clamp, h2r, r2h, rgba, mix, lum, ramp, rng, hash, vnoise, makeCanvas, grainTile, menuBand, cmdPath, softBg, rr, appleFont, pillScene, chromaBg }, styles = [...new Set(list.map(d => d.style))];
     const src = Object.entries(helpers).map(([n, f]) => { const t = f.toString(); return t.startsWith('function') ? t : 'const ' + n + ' = ' + t + ';'; }).join('\n') + '\n' + styles.map(k => styleOf(k)[2].toString()).join('\n');
     const map = '{' + styles.map(k => k + ':' + styleOf(k)[2].name).join(',') + '}', L = list.map(d => ({ style: d.style, colors: d.colors, seed: d.seed, o: Object.assign({ detail: 50, grain: 45 }, d.o || {}) }));
     const run = `const FN = ${map}, L = ${JSON.stringify(L).replace(/</g, '\\u003c')}, EVERY = ${Math.max(4, c.every || 30)}, CLOCK = ${JSON.stringify(c.clock || 'time')}, DIM = ${+c.dim || 0}, C = [document.getElementById("a"), document.getElementById("b")], X = C.map(k => { k.width = 1920; k.height = 1080; return k.getContext("2d"); }), clk = document.getElementById("clk"), t0 = performance.now();
@@ -2506,7 +2544,7 @@ body.saving #cur{display:none}
 })();
 
 /* ---------- local profile (name + picture), version check ---------- */
-const APP_VERSION = '3.18.0';
+const APP_VERSION = '3.19.0';
 (function () {
   const btn = $('#authBtn'), av = $('#authView'), box = $('#authActs');
   let P = LS.get('pg_profile', null);

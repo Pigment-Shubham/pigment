@@ -1,5 +1,7 @@
 # Changelog
 
+## 3.19.0 – new Chroma section: Chroma Curtains, Chroma Strands and Chroma Prism glowing-line wallpapers in every palette
+
 ## 3.18.0 – default fonts are now Bricolage Grotesque and Inter; Music tab, Spotify and the music wall pages removed
 
 ## 3.17.0 – Wall page of live wallpapers, day-and-night live file, screensaver dim-to-black option
