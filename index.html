@@ -1540,7 +1540,7 @@ function c3mesh(key, nu, nv) {
   else if (key === 'loop') m = c3tube(u => [Math.sin(u) * .95, Math.sin(2 * u) * .5, Math.cos(u) * .3], [.16, .3], nu, nv, u => u * 1.5);
   else if (key === 'mring') m = c3tube(u => [Math.cos(u) * .62, Math.sin(u) * .62, 0], [.1, .36], nu, nv, u => u * .5);
   else if (key === 'ring') m = c3tube(u => [Math.cos(u) * .62, Math.sin(u) * .62, 0], [.07, .3], nu, nv, u => u);
-  else { const T = Math.PI * 2, H = [[0, 1.35, .08, 1, 0], [.38, 1.2, .38, 1, .3], [-.38, 1.2, .38, -1, -.3], [.85, 1.05, .6, 1, .65], [-.85, 1.05, .6, -1, -.65]]; m = H.map(h => { const g = c3tube(u => { const s = u / T; return [h[1] * (Math.sin(h[0]) * s + h[3] * h[2] * s * s), -.5 + h[1] * (Math.cos(h[0]) * s - h[2] * .45 * s * s), 0]; }, u => { const s = u / T, r = .13 * Math.pow(Math.max(0, 1 - s), 1.25) + .003; return [r, r]; }, nu, nv, null), R = c3rotm(0, h[4], 0); return { P: g.P.map(r => r.map(p => c3app(R, p))), N: g.N.map(r => r.map(p => c3app(R, p))), nu: g.nu, nv: g.nv }; }); }
+  else { const T = Math.PI * 2, horn = c3tube(u => { const s = u / T; return [Math.pow(s, 1.1) * .9, -.55 + s * 1.9 - .49 * s * s, 0]; }, u => { const s = u / T, r = .2 * Math.pow(Math.max(0, 1 - s), .9) + .004; return [r, r]; }, nu, nv, null); m = []; for (let k = 0; k < 4; k++) { const R = c3rotm(0, k * T / 4 + .4, 0); m.push({ P: horn.P.map(r => r.map(p => c3app(R, p))), N: horn.N.map(r => r.map(p => c3app(R, p))), nu: horn.nu, nv: horn.nv }); } }
   return c3mesh.c[id] = m;
 }
 function c3quads(S, M, out) {
@@ -1623,8 +1623,8 @@ function drawChromeRings(ctx, w, h, d, t, o) {
   const tint = h2r(C[2] || C[1]); c3draw(ctx, q, w, h, Math.min(h * .3, w * .19), 0, -h * .02, nn => c3chrome(nn, tint));
 }
 function drawChromeThorns(ctx, w, h, d, t, o) {
-  const C = d.colors, a = t / 16 * Math.PI * 2, S = c3mesh('thorn', 90, 36), dark = lum(C[0]) < .45, M = c3rotm(.12 + Math.sin(a) * .05, Math.sin(a) * .55, 0), tint = h2r(C[2] || C[1]);
-  c3bg(ctx, w, h, C, dark); c3render(ctx, w, h, S.map(s => c3xf(s, M)), Math.min(h * .4, w * .24), 0, h * .08, nn => c3mirror(nn, tint, dark));
+  const C = d.colors, a = t / 16 * Math.PI * 2, S = c3mesh('thorn', 90, 40), dark = lum(C[0]) < .45, M = c3rotm(.2 + Math.sin(a) * .06, a, 0), tint = h2r(C[2] || C[1]);
+  c3bg(ctx, w, h, C, dark); c3render(ctx, w, h, S.map(s => c3xf(s, M)), Math.min(h * .44, w * .27), 0, h * .1, nn => c3satin(nn, tint));
 }
 
 /* ---------- Chroma 2: slats, feathers, chevrons, silk, blades, coil, mirror ring ---------- */
@@ -1709,7 +1709,7 @@ const STYLES = [
   ['fireflies', 'Fireflies', drawFireflies, true, 'Glowing fireflies over dark grass', 'Forest'],
   
 
-  ['chromethorns', 'Chrome Thorns', drawChromeThorns, true, 'Black mirror-chrome horns on a bright backdrop', 'Winter Frost'],
+  ['chromethorns', 'Chrome Thorns', drawChromeThorns, true, 'Satin metal horns, slowly turning', 'Winter Frost'],
   ['chromaslats', 'Chrome Slats', drawChromaSlats, true, 'Diagonal metal slats catching coloured light', 'Graphite'], ['chromafeathers', 'Chrome Feathers', drawChromaFeathers, true, 'Fans of glowing feathers on black', 'Blueberry'], ['chromachevrons', 'Chevron Stack', drawChromaChevrons, true, 'A row of glass diamonds glowing from below', 'Blueberry'], ['chromasilk', 'Chroma Silk', drawChromaSilk, true, 'Satin folds of light drifting across the dark', 'Ember'],
   ['chromablades', 'Chrome Blades', drawChromaBlades, true, 'Stepped blades lit by a moving colour band', 'Deep Sea'], ['chromacoil', 'Chrome Coil', drawChromaCoil, true, 'A ribbed chrome spiral, slowly twisting', 'Graphite'], ['mirrorring', 'Mirror Ring', drawMirrorRing, true, 'A twisted black mirror ring, turning', 'Winter Frost'], ['chromeloop', 'Glass Loop', drawChromeLoop, true, 'A glowing figure-eight loop of glass', 'Dusk'],
   ['chromeknot', 'Chrome Knot', drawChromeKnot, true, 'An iridescent glass knot, slowly turning', 'Blueberry'], ['chromeloop', 'Glass Loop', drawChromeLoop, true, 'A glowing figure-eight loop of glass', 'Dusk'], ['chromerings', 'Chrome Rings', drawChromeRings, true, 'Twisting chrome rings in a row', 'Graphite'], ['chromethorns', 'Chrome Thorns', drawChromeThorns, true, 'Sharp chrome horns on a soft backdrop', 'Winter Frost'],
@@ -2722,7 +2722,7 @@ body.saving #cur{display:none}
 })();
 
 /* ---------- local profile (name + picture), version check ---------- */
-const APP_VERSION = '3.22.0';
+const APP_VERSION = '3.22.1';
 (function () {
   const btn = $('#authBtn'), av = $('#authView'), box = $('#authActs');
   let P = LS.get('pg_profile', null);
