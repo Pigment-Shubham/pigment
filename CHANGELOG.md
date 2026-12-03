@@ -1,3 +1,6 @@
+## 3.24.3 – Loop videos upload more reliably
+- Loop videos are now written fast-start (index first) and use a lighter bitrate, which fixes uploads to apps like Wallspace that rejected them.
+
 # Changelog
 
 ## 3.24.2 – Removed Frosted Glass, Stained Glass and Liquid Metal

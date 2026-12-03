@@ -90,7 +90,7 @@ function mp4Mux(S, desc, W, H, fps) {
   const bx = (t, ...p) => { const b = cat(p.map(x => x instanceof Uint8Array ? x : new Uint8Array(x))); return cat([new Uint8Array(u32(b.length + 8)), new Uint8Array(st(t)), b]); };
   const N = S.length, ms = Math.round(N / fps * 1000), mat = [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x40, 0, 0, 0].length;
   const matrix = [].concat(u32(0x10000), u32(0), u32(0), u32(0), u32(0x10000), u32(0), u32(0), u32(0), u32(0x40000000));
-  const ftyp = bx('ftyp', st('isom'), u32(512), st('isomiso2avc1mp41')), mdatLen = S.reduce((a, s) => a + s.data.length, 0), off = ftyp.length + 8;
+  const ftyp = bx('ftyp', st('isom'), u32(512), st('isomiso2avc1mp41')), mdatLen = S.reduce((a, s) => a + s.data.length, 0);
   const mdat = cat([new Uint8Array(u32(mdatLen + 8)), new Uint8Array(st('mdat'))].concat(S.map(s => s.data)));
   const mvhd = bx('mvhd', u32(0), u32(0), u32(0), u32(1000), u32(ms), u32(0x10000), u16(0x100), u16(0), u32(0), u32(0), matrix, new Array(24).fill(0), u32(2));
   const tkhd = bx('tkhd', u32(3), u32(0), u32(0), u32(1), u32(0), u32(ms), u32(0), u32(0), u16(0), u16(0), u16(0), u16(0), matrix, u32(W << 16), u32(H << 16));
@@ -99,13 +99,14 @@ function mp4Mux(S, desc, W, H, fps) {
   const vmhd = bx('vmhd', u32(1), u16(0), u16(0), u16(0), u16(0)), dinf = bx('dinf', bx('dref', u32(0), u32(1), bx('url ', u32(1))));
   const avc1 = bx('avc1', new Array(6).fill(0), u16(1), u16(0), u16(0), new Array(12).fill(0), u16(W), u16(H), u32(0x480000), u32(0x480000), u32(0), u16(1), new Array(32).fill(0), u16(0x18), u16(0xffff), bx('avcC', new Uint8Array(desc)));
   const stss = S.map((s, i) => s.key ? i + 1 : 0).filter(x => x);
-  const stbl = bx('stbl', bx('stsd', u32(0), u32(1), avc1), bx('stts', u32(0), u32(1), u32(N), u32(1)), bx('stss', u32(0), u32(stss.length), [].concat(...stss.map(u32))), bx('stsc', u32(0), u32(1), u32(1), u32(N), u32(1)), bx('stsz', u32(0), u32(0), u32(N), [].concat(...S.map(s => u32(s.data.length)))), bx('stco', u32(0), u32(1), u32(off)));
-  const moov = bx('moov', mvhd, bx('trak', tkhd, bx('mdia', mdhd, hdlr, bx('minf', vmhd, dinf, stbl))));
-  return new Blob([ftyp, mdat, moov], { type: 'video/mp4' });
+  const mkMoov = off => { const stbl = bx('stbl', bx('stsd', u32(0), u32(1), avc1), bx('stts', u32(0), u32(1), u32(N), u32(1)), bx('stss', u32(0), u32(stss.length), [].concat(...stss.map(u32))), bx('stsc', u32(0), u32(1), u32(1), u32(N), u32(1)), bx('stsz', u32(0), u32(0), u32(N), [].concat(...S.map(s => u32(s.data.length)))), bx('stco', u32(0), u32(1), u32(off)));
+  return bx('moov', mvhd, bx('trak', tkhd, bx('mdia', mdhd, hdlr, bx('minf', vmhd, dinf, stbl)))); };
+  const moov = mkMoov(ftyp.length + mkMoov(0).length + 8); /* moov first (fast-start) so uploaders and players can read it straight away */
+  return new Blob([ftyp, moov, mdat], { type: 'video/mp4' });
 }
 async function recordLoop(d, dev) {
   if (recording) return; const [W, H] = dev === 'phone' ? [1080, 2340] : [3840, 2160], mo = { menubar: dev !== 'phone' }, FPS = 30, LEN = LOOP / clamp((d.o && d.o.speed) || 1, .25, 2), N = Math.round(LEN * FPS);
-  let cfg = null; if (window.VideoEncoder && window.VideoFrame) { for (const codec of ['avc1.640033', 'avc1.4d0033']) { try { const c = { codec, width: W, height: H, bitrate: dev === 'phone' ? 12e6 : 24e6, framerate: FPS, avc: { format: 'avc' } }; if ((await VideoEncoder.isConfigSupported(c)).supported) { cfg = c; break; } } catch (e) {} } }
+  let cfg = null; if (window.VideoEncoder && window.VideoFrame) { for (const codec of ['avc1.640033', 'avc1.4d0033']) { try { const c = { codec, width: W, height: H, bitrate: dev === 'phone' ? 8e6 : 16e6, framerate: FPS, avc: { format: 'avc' } }; if ((await VideoEncoder.isConfigSupported(c)).supported) { cfg = c; break; } } catch (e) {} } }
   if (!cfg) return recordLoopLegacy(d, dev);
   recording = true; const c = makeCanvas(W, H), ctx = c.getContext('2d'), S = []; let desc = null, fail = null;
   try {
@@ -123,7 +124,7 @@ async function recordLoopLegacy(d, dev) {
   if (recording) return; const [W, H] = dev === 'phone' ? [1080, 2340] : [3840, 2160], mo = { menubar: dev !== 'phone' };
   const mt = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
   if (!mt) { toast('This browser cannot record video. Use the live file instead.'); return; }
-  const LEN = LOOP / clamp((d.o && d.o.speed) || 1, .25, 2); recording = true; const c = makeCanvas(W, H), ctx = c.getContext('2d'), rec = new MediaRecorder(c.captureStream(30), { mimeType: mt, videoBitsPerSecond: dev === 'phone' ? 14e6 : 40e6 }), chunks = [];
+  const LEN = LOOP / clamp((d.o && d.o.speed) || 1, .25, 2); recording = true; const c = makeCanvas(W, H), ctx = c.getContext('2d'), rec = new MediaRecorder(c.captureStream(30), { mimeType: mt, videoBitsPerSecond: dev === 'phone' ? 8e6 : 20e6 }), chunks = [];
   rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); }; const done = new Promise(r => { rec.onstop = r; });
   toast('Recording a ' + Math.round(LEN) + '-second loop. Keep this tab open.'); render(ctx, W, H, d, 0, mo); rec.start(); const t0 = performance.now();
   await new Promise(res => { (function loop(now) { const el = (now - t0) / 1000; if (el >= LEN) { res(); return; } render(ctx, W, H, d, el, mo); requestAnimationFrame(loop); })(performance.now()); });
