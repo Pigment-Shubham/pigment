@@ -1,5 +1,7 @@
 # Changelog
 
+## 3.24.0 – Chroma Silk redrawn as vivid satin folds; new Crimson, Violet, Electric Blue, Amber and Mono Silver palettes
+
 ## 3.23.2 – Chrome Thorns back to the big original horns, with Detail setting how many horns
 
 ## 3.23.1 – Chrome Thorns is now a silver crown; the Detail slider sets how many spikes it has

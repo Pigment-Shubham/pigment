@@ -15,11 +15,11 @@ function drawChromaFeathers(ctx, w, h, d, t, o) {
   ctx.fillStyle = '#040406'; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = 'rgba(255,255,255,.07)'; ctx.lineWidth = Math.max(1, m / 900);
   for (let k = -h; k < w + h; k += m / 55) { ctx.beginPath(); ctx.moveTo(k, h); ctx.lineTo(k + h * 1.1, 0); ctx.stroke(); }
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  for (let f = 0; f < 3; f++) for (let k = 0; k < K; k++) {
-    const u = k / (K - 1), ang = -1.95 + 1.35 * u + .1 * Math.sin(a + f + k * .4), env = .12 + .88 * Math.pow(Math.max(0, Math.sin(a + f * 2.1 + u * 5)), 1.5), L = h * (.3 + .22 * Math.sin(u * 4 + f * 1.7)), W = L * .12;
-    ctx.save(); ctx.translate(w * (.18 + .32 * f), h * (1.02 - .22 * f)); ctx.rotate(ang);
+  for (let f = 0; f < 4; f++) for (let k = 0; k < K; k++) {
+    const u = k / (K - 1), ang = -1.65 + .8 * u + .1 * Math.sin(a + f + k * .4), env = .3 + .7 * Math.pow(Math.max(0, Math.sin(a + f * 2.1 + u * 5)), 1.2), L = h * (.5 + .3 * Math.sin(u * 4 + f * 1.7)), W = L * .09;
+    ctx.save(); ctx.translate(w * (.05 + .26 * f), h * (1.05 - .2 * f)); ctx.rotate(ang);
     const g = ctx.createLinearGradient(0, 0, L, 0), col = C[1 + (k + f) % 4]; g.addColorStop(0, rgba(col, env * .5)); g.addColorStop(.55, rgba(mix(col, '#ffffff', .5), env * .8)); g.addColorStop(1, rgba('#ffffff', env));
-    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(L * .45, -W, L, 0); ctx.quadraticCurveTo(L * .45, W, 0, 0); ctx.fill(); ctx.restore();
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(L * .45, -W, L, 0); ctx.quadraticCurveTo(L * .45, W, 0, 0); ctx.fill(); ctx.fillStyle = rgba('#ffffff', env * .55); ctx.beginPath(); ctx.moveTo(L * .1, 0); ctx.quadraticCurveTo(L * .5, -W * .35, L * .95, 0); ctx.quadraticCurveTo(L * .5, W * .35, L * .1, 0); ctx.fill(); ctx.restore();
   }
   ctx.restore();
 }
@@ -35,23 +35,21 @@ function drawChromaChevrons(ctx, w, h, d, t, o) {
   }
 }
 function drawChromaSilk(ctx, w, h, d, t, o) {
-  const C = d.colors, a = t / 16 * Math.PI * 2, m = Math.max(w, h), K = 9 + Math.round(o.detail / 20), step = Math.max(4, w / 140);
-  ctx.fillStyle = '#030304'; ctx.fillRect(0, 0, w, h); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
-  for (let k = 0; k < K; k++) {
-    const p = k / (K - 1), col = C[1 + k % 4], gap = p * h * .95;
-    const path = () => { ctx.beginPath(); for (let x = -step; x <= w + step; x += step) { const nx = x / w, y = h * .95 - nx * h * .75 + gap * (1 - nx * .6) + Math.sin(nx * 3.4 + a) * h * .1 * (.4 + p) + Math.sin(nx * 6 - a * 2 + d.seed) * h * .02; x < 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } };
-    for (let q = 0; q < 8; q++) { path(); ctx.lineWidth = m * (.025 + .07 * p) * (1 - q / 8.5); ctx.strokeStyle = rgba(q > 5 ? mix(col, '#ffffff', .45) : col, .02 + q * .016); ctx.stroke(); }
-  }
-  ctx.restore();
+  const C = d.colors, a = t / 16 * Math.PI * 2, L = c4lut(C, 256), asp = w / h, n = 4 + o.detail * .05;
+  c4field(ctx, w, h, 560, (u, v) => {
+    const x = u * asp, p = (1 - v) * 1.0 - x * .55 + .2 * Math.sin(x * 2.6 + a) + .08 * Math.sin(x * 6 - a * 2 + d.seed), q = p + .45 * x * x * .6, s = q * n, f = s - Math.floor(s);
+    const gap = Math.min(1, f / .07) * Math.min(1, (1 - f) / .07), sh = Math.pow(Math.sin(Math.PI * f), .55) * (.55 + .45 * Math.sin(s * .9 + x * 3 + a)), env = clamp(.2 + 1.5 * (.5 + .5 * Math.sin(x * 2.3 - (1 - v) * 3.2 + a + d.seed)) - .5, 0, 1), e = clamp(sh * gap * env * 1.3, 0, 1), c = L[Math.floor(Math.pow(e, 1.35) * 235)], k = .88 + .12 * vnoise(u * 500, v * 500, 3);
+    return [c[0] * k, c[1] * k, c[2] * k];
+  });
 }
 function drawChromaBlades(ctx, w, h, d, t, o) {
-  const C = d.colors, a = t / 16 * Math.PI * 2, diag = Math.hypot(w, h), rh = diag / (26 + o.detail * .14), bw = rh * 3.2, pal = ramp(C.slice(1), 16);
+  const C = d.colors, a = t / 16 * Math.PI * 2, diag = Math.hypot(w, h), rh = diag / (44 + o.detail * .2), bw = rh * 7, pal = ramp(C.slice(1), 16);
   ctx.fillStyle = '#030304'; ctx.fillRect(0, 0, w, h); ctx.save(); ctx.translate(w / 2, h / 2); ctx.rotate(-.7);
   for (let j = -diag / 2; j < diag / 2; j += rh) for (let i = -diag / 2 - bw; i < diag / 2; i += bw) {
     const x = i + (Math.round((j + diag / 2) / rh) % 2) * bw / 2, cx = Math.sin(a) * diag * .12, v = Math.exp(-Math.pow((j - cx) / (diag * .13), 2)) * (.55 + .45 * vnoise(x * .01, j * .01 + Math.cos(a), d.seed)), pc = pal[Math.floor(clamp((x + diag / 2) / diag, 0, 1) * 15)];
     const base = v > .5 ? mix(pc, '#ffffff', (v - .5) * 1.6) : mix('#0b0b0e', pc, v * 1.6);
     const g = ctx.createLinearGradient(x, j, x + bw, j); g.addColorStop(0, mix(base, '#000000', .5)); g.addColorStop(.6, base); g.addColorStop(1, mix(base, '#ffffff', .25));
-    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, j); ctx.lineTo(x + bw * .9, j - rh * .25); ctx.lineTo(x + bw, j + rh * .6); ctx.lineTo(x + bw * .1, j + rh * .9); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, j + rh * .85); ctx.lineTo(x + bw * .92, j - rh * .05); ctx.lineTo(x + bw, j + rh * .2); ctx.lineTo(x + bw * .08, j + rh * 1.05); ctx.closePath(); ctx.fill();
   }
   ctx.restore();
 }
