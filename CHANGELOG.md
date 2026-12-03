@@ -1,5 +1,7 @@
 # Changelog
 
+## 3.24.1 – Removed every chrome and glass wallpaper except Chrome Thorns
+
 ## 3.24.0 – Chroma Silk redrawn as vivid satin folds; new Crimson, Violet, Electric Blue, Amber and Mono Silver palettes
 
 ## 3.23.2 – Chrome Thorns back to the big original horns, with Detail setting how many horns
