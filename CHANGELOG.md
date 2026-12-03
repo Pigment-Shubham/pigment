@@ -1,5 +1,7 @@
 # Changelog
 
+## 3.24.2 – Removed Frosted Glass, Stained Glass and Liquid Metal
+
 ## 3.24.1 – Removed every chrome and glass wallpaper except Chrome Thorns
 
 ## 3.24.0 – Chroma Silk redrawn as vivid satin folds; new Crimson, Violet, Electric Blue, Amber and Mono Silver palettes

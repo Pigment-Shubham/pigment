@@ -22,7 +22,6 @@ const STYLES = [
   ['hexgrid', 'Hex Grid', drawHexgrid, true, 'A honeycomb that ripples with colour', 'Mint'], ['orbits', 'Orbits', drawOrbits, true, 'Little worlds circling a glow', 'Midnight'],
   ['confetti', 'Confetti', drawConfetti, true, 'Paper confetti drifting down', 'Candy'], ['constellation', 'Constellation', drawConstellation, true, 'Stars joined by drifting lines', 'Dusk'],
   
-  ['frosted', 'Frosted Glass', drawFrosted, true, 'Frosted panes drifting over glowing colour', 'Blueberry'], 
   
   ['paper', 'Paper Layers', drawPaperLayers, true, 'Cut-paper waves with soft shadows', 'Sorbet'], 
   
@@ -34,11 +33,9 @@ const STYLES = [
   ['pillwave', 'Pill Wave', drawPillWave, true, 'Pills sliding up and down in a gentle wave', 'Lagoon'],
   ['pillfan', 'Pill Fan', drawPillFan, true, 'Pills tilting slowly like a fan', 'Sorbet'],
   ['pillnight', 'Pill Night', drawPillNight, true, 'Glowing neon pills on black', 'Neon'],
-  ['liquidmetal', 'Liquid Metal', drawLiquidMetal, true, 'Chrome blobs that melt and drift like mercury', 'Midnight'],
   ['lavalamp', 'Lava Lamp', drawLavaLamp, true, 'Soft glowing blobs rising and sinking', 'Dusk'],
   ['weathersky', 'Weather Sky', drawWeatherSky, true, 'A sky that follows your real time of day, with drifting clouds', 'Sorbet'],
   ['tarot', 'Tarot Sun', drawTarot, false, 'A tarot card poster with a rayed sun', 'Sand'],
-  ['rosewindow', 'Stained Glass', drawRoseWindow, false, 'A round stained glass window', 'Ember'],
   ['rainwindow', 'Rainy Window', drawRainWindow, true, 'Rain streaking down glass with soft city lights', 'Neon'],
   ['campfire', 'Campfire', drawCampfire, true, 'A flickering fire under the stars', 'Ember'],
   ['moonphase', 'Moon Phase', drawMoonPhase, true, "Tonight's real moon phase", 'Midnight'],
@@ -59,7 +56,7 @@ const STYLES = [
 ];
 const PHOTO_ENTRY = ['photo', 'Photo', drawPhoto, false, 'Your own picture, fitted to the screen', 'Sorbet'];
 /* vibes: browse by look and feel */
-const VIBES = [['Soft', 'grain silk marble frosted paper aurora waves bubbles'], ['Retro', 'sungrid vinyl sunburst halftone'], ['Nature', 'dunes contours ripples fireflies aurora'], ['Tech', 'hexgrid constellation orbits metaballs bloom'], ['Craft', 'paper mosaic shapes bars'], ['Music', 'eq pulse vinyl wavebeat'], ['Scenes', 'weathersky campfire rainwindow moonphase leaves pixeldusk stormhills lake sea blossom fireworks warp aurora'], ['Designer', 'liquidmetal lavalamp tarot rosewindow liquid frosted grain silk'], ['Pills', 'pillrow pillwave pillfan pillnight'], ['Pigment', 'brandlogo brandtype branddrops'], ['Chroma', 'chromethorns']];
+const VIBES = [['Soft', 'grain silk marble paper aurora waves bubbles'], ['Retro', 'sungrid vinyl sunburst halftone'], ['Nature', 'dunes contours ripples fireflies aurora'], ['Tech', 'hexgrid constellation orbits metaballs bloom'], ['Craft', 'paper mosaic shapes bars'], ['Music', 'eq pulse vinyl wavebeat'], ['Scenes', 'weathersky campfire rainwindow moonphase leaves pixeldusk stormhills lake sea blossom fireworks warp aurora'], ['Designer', 'liquidmetal lavalamp tarot rosewindow liquid frosted grain silk'], ['Pills', 'pillrow pillwave pillfan pillnight'], ['Pigment', 'brandlogo brandtype branddrops'], ['Chroma', 'chromethorns']];
 const CUSTOM_ENTRY = ['custom', 'Custom', drawRecipe, true, 'A one-off composition invented by the assistant', 'Sorbet'];
 const styleOf = k => k === 'photo' ? PHOTO_ENTRY : k === 'custom' ? CUSTOM_ENTRY : STYLES.find(s => s[0] === k);
 /* Calm strip along the top edge so a Mac menu bar stays readable on desktop wallpapers. */
