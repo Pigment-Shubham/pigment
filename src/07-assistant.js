@@ -14,10 +14,21 @@
   const toggle = on => { panel.hidden = !on; fab.classList.toggle('open', on); if (on) { if (!msgs.children.length) hello(); setTimeout(() => inp.focus(), 50); } };
   fab.onclick = () => toggle(panel.hidden); panel.querySelector('.aix').onclick = () => toggle(false);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden && $('#view').hidden && $('#prev').hidden) toggle(false); });
+  const pg = () => location.hash.slice(1).split('&')[0] || 'home';
+  const PM = {
+    saver: ['Finds screensavers', "I can find screensavers for you. Describe the mood, colours or speed and I'll pick matching styles and set them up.", ['Calm ocean at night', 'Neon and fast', 'Soft pastel, slow changes', 'Something like northern lights'], 'e.g. calm blue night, changes slowly'],
+    saved: ['Finds your saved items', "I can search what you've saved. Ask for a colour, a style or a name and I'll pull it up.", ['Show my blue ones', 'Anything with stars', 'My animated photos', 'Something calm'], 'e.g. my purple moon ones'],
+    animate: ['Sets the motion', "Tell me how the picture should move and I'll switch the effects on for you.", ['Twinkling stars and mist', 'Falling snow, calm', 'Rain on the water', 'Fireflies and glow'], 'e.g. falling snow and twinkling stars'],
+    browse: ['Finds wallpapers', "Describe what you're after and I'll find matching wallpapers from the whole collection, or make a new one.", ['Calm teal northern lights, live', 'Neon city night for my MacBook', 'Soft pastel, still, for iPhone', 'Invent something new for me'], 'e.g. calm teal northern lights, live']
+  };
+  const modeText = () => (PM[pg()] || ['Describe a wallpaper'])[0];
   function hello() {
-    bubble('a', "Hi! Tell me what you want and I'll find or make it: a colour, a mood, a place, a style. Say if it should move or stay still, and whether it's for iPhone or MacBook.");
-    ['Invent something new for me', 'Calm teal northern lights, live', 'Neon city night for my MacBook', 'Soft pastel, still, for iPhone', 'Something like a forest at dawn'].forEach(t => { const c = document.createElement('button'); c.type = 'button'; c.textContent = t; c.onclick = () => { inp.value = t; panel.querySelector('#aiForm').requestSubmit(); }; chips.appendChild(c); });
+    const m = PM[pg()]; chips.textContent = ''; panel.querySelector('#aiMode').textContent = modeText(); inp.placeholder = m ? m[3] : 'e.g. calm teal northern lights, live';
+    bubble('a', m ? m[1] : "Hi! Tell me what you want and I'll find or make it: a colour, a mood, a place, a style. Say if it should move or stay still, and whether it's for iPhone or MacBook.");
+    (m ? m[2] : ['Invent something new for me', 'Calm teal northern lights, live', 'Neon city night for my MacBook', 'Soft pastel, still, for iPhone', 'Something like a forest at dawn']).forEach(t => { const c = document.createElement('button'); c.type = 'button'; c.textContent = t; c.onclick = () => { inp.value = t; panel.querySelector('#aiForm').requestSubmit(); }; chips.appendChild(c); });
   }
+  let lastPage = pg();
+  addEventListener('hashchange', () => { const n = pg(); if (n !== lastPage && (PM[n] || PM[lastPage])) { lastPage = n; msgs.textContent = ''; history = []; if (!panel.hidden) hello(); } else lastPage = n; panel.querySelector('#aiMode').textContent = modeText(); });
   /* ----- result card ----- */
   function resultCard(spec) {
     const d = spec.d, card = document.createElement('div'); card.className = 'aic'; let dev = spec.device, live = spec.live && styleOf(d.style)[3], key = 'ai' + Math.random();
@@ -94,11 +105,37 @@
     if (/\b(invent|create|design|original|unique|your own|from scratch|something new|surprise|imagine|make me|compose|paint)\b/.test(t)) { const d = makeDesign({ style: 'custom', recipe: autoRecipe(t, hash), palette: pals[0], name: 'Invented ' + pals[0], seed: hash % 900 + 1, speed }); items.unshift({ d, live: !wantStill, device }); if (items.length > 3) items.pop(); return { reply: 'I invented a one-off composition from your words (first card), plus matches from the built-in styles. Where Claude is connected I design these from scratch for your exact idea.', items }; }
     return { reply: 'Here are ' + items.length + ' matches' + (wantStill ? ', set to still' : '') + '. I am in basic mode, so I match your words to Pigment\'s built-in styles and colours. Use Tweak to change anything.', items };
   }
+  /* ----- page-aware helpers: Screensaver, Saved, Animate ----- */
+  const hueName = hx => { const [r, g, b] = h2r(hx).map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, dd = mx - mn; if (l < .14) return 'black dark'; if (l > .9) return 'white light'; if (dd < .08) return 'grey gray silver'; let h = mx === r ? ((g - b) / dd) % 6 : mx === g ? (b - r) / dd + 2 : (r - g) / dd + 4; h = (h * 60 + 360) % 360; return h < 15 || h >= 345 ? 'red' : h < 40 ? 'orange' : h < 65 ? 'yellow gold' : h < 160 ? 'green' : h < 195 ? 'teal aqua cyan' : h < 255 ? 'blue' : h < 290 ? 'purple violet' : 'pink magenta'; };
+  const words = t => t.toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 2 && !/^(the|and|for|with|show|find|all|any|anything|something|that|have|are|ones|one|from|like|saved|please|just)$/.test(w)).map(w => w.replace(/s$/, ''));
+  const json = async (sample, prompt) => { const r = await sample(prompt, { cache: false, modelTier: 'quick' }), m = /\{[\s\S]*\}/.exec(r && r.text || ''); if (!m) throw new Error('bad'); return JSON.parse(m[0]); };
+  const mini = (d, w, h) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'aimini'; b.style.cssText = 'border:0;background:none;padding:0;cursor:pointer;text-align:left;color:inherit;font:inherit;width:' + w + 'px'; const cv = makeCanvas(w * 2, h * 2); cv.style.cssText = 'width:' + w + 'px;height:' + h + 'px;border-radius:10px;display:block'; paintTo(cv, d, 2, null); const n = document.createElement('small'); n.textContent = d.name; n.style.cssText = 'display:block;margin-top:4px;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'; b.append(cv, n); return b; };
+  async function savedFind(text, sample) {
+    const l = saved(); if (!l.length) return { reply: "You haven't saved anything yet. Save a wallpaper from Browse or Studio, or animate a photo, and I can find it later." };
+    await phLoad(l.filter(d => d.photo).map(d => d.photo)); const info = d => d.name + ' ' + styleOf(d.style)[1] + ' ' + styleOf(d.style)[4] + ' ' + (d.photo ? 'animated photo picture' : '') + ' ' + d.colors.slice(1, 4).map(hueName).join(' ');
+    let ids = null, reply = '';
+    if (sample) { try { const j = await json(sample, 'The person has saved these wallpapers. Pick the ones matching their request. Reply with ONLY JSON {"reply":"one friendly sentence","ids":["id",...]} using ids from the list, at most 12.\nRequest: ' + text + '\n' + l.map(d => d.id + ' | ' + info(d)).join('\n')); if (Array.isArray(j.ids)) { ids = j.ids.filter(i => l.some(d => d.id === i)); reply = String(j.reply || ''); } } catch (e) {} }
+    if (!ids) { const ws = words(text); ids = l.map(d => [d, ws.reduce((n, w) => n + (info(d).toLowerCase().includes(w) ? 1 : 0), 0)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).map(x => x[0].id); reply = ids.length ? 'Found ' + ids.length + ' that match.' : "Nothing you've saved matches that."; }
+    if (!ids.length) return { reply: reply || "Nothing you've saved matches that." };
+    const wrap = document.createElement('div'); wrap.className = 'aic'; wrap.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px'; ids.map(i => l.find(d => d.id === i)).forEach(d => wrap.appendChild(mini(d, 84, 182)));
+    const go = document.createElement('button'); go.type = 'button'; go.className = 'pill accent sm'; go.textContent = 'Show these in Saved'; go.style.marginTop = '8px'; go.onclick = () => { window.SAVED_FILTER = ids; if (pg() === 'saved') initSaved(); else location.hash = '#saved'; }; const box = document.createElement('div'); box.append(wrap, go);
+    return { reply: reply || 'Found ' + ids.length + '.', node: box };
+  }
+  async function saverFind(text, sample) {
+    const live = STYLES.filter(s => s[3] && s[0] !== 'custom'), t = ' ' + text.toLowerCase() + ' ', hash = [...t].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7); let r = null;
+    if (sample) { try { const j = await json(sample, 'You pick screensavers for Pigment. Styles:\n' + live.map(x => x[0] + ': ' + x[1] + ' - ' + x[4]).join('\n') + '\nPalettes: ' + PALS.map(p => p[0]).join(', ') + '\nReply ONLY JSON {"reply":"one friendly sentence","styles":["key",...up to 6],"palette":"name or empty","every":seconds 5-300}. Request: ' + text); const st = (j.styles || []).filter(k => live.some(x => x[0] === k)).slice(0, 6), pl = PALS.find(p => p[0].toLowerCase() === String(j.palette || '').toLowerCase()); if (st.length) r = { reply: String(j.reply || ''), styles: st, pal: pl ? pl[0] : '', every: Math.max(5, Math.min(300, +j.every || 30)) }; } catch (e) {} }
+    if (!r) { const ss = score(ST, t).filter(x => x[1] > 0 && live.some(y => y[0] === x[0])).map(x => x[0]).slice(0, 6); while (ss.length < 4) { const k = live[(hash + ss.length * 7) % live.length][0]; if (!ss.includes(k)) ss.push(k); } const sp = score(PT, t)[0]; r = { reply: 'Here is a screensaver mix to match.', styles: ss, pal: sp[1] > 0 ? sp[0] : '', every: /\b(slow|calm|relax|gentle|chill)\w*\b/.test(t) ? 60 : /\b(fast|energetic|quick|lively|intense)\b/.test(t) ? 10 : 30 }; }
+    const pl = r.pal ? PALS.find(p => p[0] === r.pal) : null, wrap = document.createElement('div'); wrap.className = 'aic'; wrap.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px';
+    r.styles.forEach((k, i) => { const p2 = pl || PALS[(hash + i * 3) % PALS.length]; wrap.appendChild(mini({ style: k, colors: p2[1].slice(), seed: 11 + i, name: styleOf(k)[1], o: {} }, 120, 68)); });
+    const go = document.createElement('button'); go.type = 'button'; go.className = 'pill accent sm'; go.textContent = 'Use for my screensaver'; go.style.marginTop = '8px'; go.onclick = () => { LS.set('pg_saver', Object.assign({}, LS.get('pg_saver', {}), { styles: r.styles, pal: r.pal, every: r.every, vibes: [], mode: 'all' })); if (window.initSaver && pg() === 'saver') initSaver(); toast('Screensaver set: ' + r.styles.length + ' styles, changing every ' + r.every + 's'); };
+    const box = document.createElement('div'); box.append(wrap, go); return { reply: r.reply + ' (' + r.styles.length + ' styles' + (r.pal ? ', ' + r.pal + ' colours' : '') + ', changing every ' + r.every + ' seconds)', node: box };
+  }
+  async function pageAsk(P, text, sample) { if (P === 'saved') return savedFind(text, sample); if (P === 'saver') return saverFind(text, sample); return anAsk(text); }
   /* ----- send ----- */
   panel.querySelector('#aiForm').onsubmit = async e => {
     e.preventDefault(); const text = inp.value.trim(); if (!text || busy) return; inp.value = ''; chips.textContent = ''; busy = true; bubble('u', text); history.push({ who: 'u', text });
     const wait = bubble('a', ''); wait.classList.add('typing'); wait.innerHTML = '<i></i><i></i><i></i>';
-    let out; const sample = await getSample();
+    let out; const sample = await getSample(); { const P = pg(); if (PM[P] && P !== 'browse') { panel.querySelector('#aiMode').textContent = sample ? 'Powered by Claude' : modeText(); let r2; try { r2 = await pageAsk(P, text, sample); } catch (e) { r2 = { reply: 'Sorry, something went wrong. Try again?' }; } wait.remove(); busy = false; history.push({ who: 'a', text: r2.reply }); bubble('a', r2.reply); if (r2.node) msgs.appendChild(r2.node); scroll(); return; } }
     try { if (sample) { panel.querySelector('#aiMode').textContent = 'Powered by Claude'; out = await askClaude(sample, text); } else { panel.querySelector('#aiMode').textContent = 'Basic mode · matches your words to built-in styles'; out = basic(text); } }
     catch (err) { if (sample && err && (err.code === 'not_granted' || err.code === 'rate_limited')) { out = basic(text); out.reply = (err.code === 'rate_limited' ? 'Claude is busy, so ' : 'Without Claude access, ') + 'I used basic mode. ' + out.reply; } else { try { out = basic(text); out.reply = 'I could not reach Claude just now, so I used basic mode. ' + out.reply; } catch (e2) { out = null; } } }
     wait.remove(); busy = false;

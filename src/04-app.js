@@ -77,7 +77,7 @@ async function saveBlob(blob, name, noShare) {
 const LOOP = 16;
 function liveHTML(d) {
   const helpers = { clamp, h2r, r2h, rgba, mix, lum, ramp, rng, hash, vnoise, makeCanvas, grainTile, menuBand, cmdPath, softBg, rr, appleFont, pillScene, c3mixr, c3ramp, c3norm, c3crs, c3dot, c3rotm, c3app, c3grid, c3tube, c3mesh, c3quads, c3draw, c3chrome, c3satin, c3silver, c3crown, c3mirror, c3xf, c3render, c3glass, c3glow, c3bloom, c3bg, c3dims, plPrep }, fnn = styleOf(d.style)[2];
-  let pre = ''; if (d.style === 'photolive' && window.__photo) { const im = window.__photo, k = Math.min(1, 3840 / im.width), c = makeCanvas(Math.round(im.width * k), Math.round(im.height * k)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); pre = '\nwindow.__photo = new Image(); window.__photo.src = ' + JSON.stringify(c.toDataURL('image/jpeg', .88)) + ';\n'; }
+  let pre = ''; const pim = (d.photo && window.PHOTOS && window.PHOTOS[d.photo]) || window.__photo; if (d.style === 'photolive' && pim) { const im = pim, k = Math.min(1, 3840 / im.width), c = makeCanvas(Math.round(im.width * k), Math.round(im.height * k)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); pre = '\nwindow.__photo = new Image(); window.__photo.src = ' + JSON.stringify(c.toDataURL('image/jpeg', .88)) + ';\n'; }
   const src = Object.entries(helpers).map(([n, f]) => { const t = f.toString(); return t.startsWith('function') ? t : 'const ' + n + ' = ' + t + ';'; }).join('\n') + '\n' + fnn.toString();
   const D = { style: d.style, colors: d.colors, seed: d.seed, recipe: d.recipe, o: Object.assign({ detail: 50, grain: 45 }, d.o || {}, d.style === 'daysky' ? { realtime: true } : {}) };
   return '<!doctype html><html><head><meta charset="utf-8"><title>' + d.name.replace(/[<>&]/g, '') + ' (Pigment live wallpaper)</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;overflow:hidden;background:' + d.colors[0] + '}canvas{display:block;width:100vw;height:100vh;object-fit:cover}</style></head><body><canvas id="c"></canvas><script>\nlet GRAIN = null;\n' + src +
@@ -226,10 +226,10 @@ function drawView() {
   const acts = document.createElement('div'); acts.className = 'acts';
   const dl = document.createElement('button'); dl.className = 'pill accent'; dl.textContent = TOUCH ? 'Save image' : 'Download'; dl.onclick = () => download(d, vDev);
   const pv = document.createElement('button'); pv.className = 'pill line'; pv.textContent = 'Preview'; pv.onclick = () => openPreview(d);
-  const rm = document.createElement('button'); rm.className = 'pill line'; rm.textContent = 'Remix'; rm.onclick = () => { closeView(); loadStudio(d); location.hash = '#studio'; };
+  const rm = document.createElement('button'); rm.className = 'pill line'; rm.textContent = 'Remix'; rm.onclick = () => { closeView(); if (d.style === 'photolive') { anLoad(d); return; } loadStudio(d); location.hash = '#studio'; };
   const sv = document.createElement('button'); sv.className = 'pill line'; sv.textContent = 'Save'; sv.onclick = () => saveDesign(d);
   const x = document.createElement('button'); x.className = 'pill line sm'; x.textContent = 'Close'; x.onclick = closeView; x.style.marginTop = 'auto'; x.style.alignSelf = 'flex-start';
-  acts.append(dl, pv, rm, sv);
+  acts.append(dl, pv, rm); if (!d.photo) acts.append(sv);
   const szs = document.createElement('select'); szs.className = 'pill line sm'; szs.setAttribute('aria-label', 'Download size'); fillSizes(szs, vDev, vSize); szs.onchange = () => { vSize = szs.value; }; dl.onclick = () => download(d, vDev, szs.value);
   const ex = document.createElement('div'); ex.className = 'acts';
   const pr = document.createElement('button'); pr.className = 'pill line sm'; pr.textContent = 'Light + dark pair'; pr.onclick = () => downloadPair(d, vDev, szs.value);
@@ -280,12 +280,14 @@ requestAnimationFrame(frame);`;
   return '<!doctype html><html><head><meta charset="utf-8"><title>Pigment rotating wallpaper</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;overflow:hidden;background:#000}canvas{position:absolute;left:0;top:0;width:100vw;height:100vh;object-fit:cover;transition:opacity 2s}</style></head><body><canvas id="a"></canvas><canvas id="b" style="opacity:0"></canvas><script>\nlet GRAIN = null;\n' + src + '\n' + run + '\n<\/script></body></html>';
 }
 function dailyPicks() { const day = Math.floor(Date.now() / 864e5), live = ALL.filter(a => styleOf(a.style)[3]), out = []; for (let i = 0; i < 6; i++) out.push(live[(day * 7919 + i * 104729) % live.length]); return out; }
-function initSaved() {
+async function initSaved() {
   { const box = $('#plBox'); box.textContent = ''; const sel = document.createElement('select'); sel.className = 'pill line sm'; sel.setAttribute('aria-label', 'Change every'); [[5, 'every 5 minutes'], [15, 'every 15 minutes'], [30, 'every 30 minutes'], [60, 'every hour']].forEach(([v, l]) => { const o = document.createElement('option'); o.value = v; o.textContent = 'Change ' + l; sel.appendChild(o); }); sel.value = 15;
     const b = document.createElement('button'); b.className = 'pill line sm'; b.textContent = 'Rotating live file (.html)'; b.onclick = () => { let l = saved().filter(d => styleOf(d.style)[3]), note = ''; if (l.length < 2) { l = dailyPicks(); note = ' (using today\'s picks, since you have fewer than 2 saved live ones)'; } saveBlob(new Blob([playlistHTML(l, +sel.value)], { type: 'text/html' }), 'pigment-rotation-live.html'); toast('Rotating file with ' + l.length + ' wallpapers' + note); }; if (!TOUCH) box.append(sel, b); }
-  const host = $('#savedGal'); host.textContent = ''; const l = saved(); updSaved();
+  const host = $('#savedGal'); host.textContent = ''; const all = saved(), flt = window.SAVED_FILTER, l = flt ? all.filter(x => flt.includes(x.id)) : all; updSaved();
+  if (flt) { const bn = document.createElement('div'); bn.className = 'empty'; bn.style.cssText = 'padding:12px 16px;margin-bottom:14px;grid-column:1/-1'; bn.textContent = 'Showing ' + l.length + ' item' + (l.length === 1 ? '' : 's') + ' the assistant found. '; const cl = document.createElement('button'); cl.className = 'pill line sm'; cl.textContent = 'Show everything'; cl.onclick = () => { window.SAVED_FILTER = null; initSaved(); }; bn.appendChild(cl); host.appendChild(bn); }
   if (!l.length) { const e = document.createElement('div'); e.className = 'empty'; e.innerHTML = '<p style="margin:0 0 14px">Nothing saved yet. Open a wallpaper and press Save, or make one in the studio.</p>'; const a = document.createElement('a'); a.className = 'pill'; a.href = '#browse'; a.textContent = 'Browse wallpapers'; e.appendChild(a); host.appendChild(e); return; }
-  l.forEach((d, i) => { const c = card(d, 'phone', openView, i); const rm = document.createElement('span'); rm.className = 'live'; rm.textContent = 'Remove'; rm.style.cursor = 'pointer'; rm.onclick = ev => { ev.stopPropagation(); LS.set('pg_saved', saved().filter(x => x.id !== d.id)); if (window.cloudDel) cloudDel(d.id); initSaved(); toast('Removed'); }; $('.m', c).appendChild(rm); host.appendChild(c); });
+  await phLoad(l.filter(d => d.photo).map(d => d.photo));
+  l.forEach((d, i) => { const c = card(d, 'phone', openView, i); const rm = document.createElement('span'); rm.className = 'live'; rm.textContent = 'Remove'; rm.style.cursor = 'pointer'; rm.onclick = ev => { ev.stopPropagation(); LS.set('pg_saved', saved().filter(x => x.id !== d.id)); if (d.photo) phDel(d.photo); if (window.cloudDel) cloudDel(d.id); initSaved(); toast('Removed'); }; $('.m', c).appendChild(rm); host.appendChild(c); });
 }
 
 /* ---------- browse + home ---------- */
@@ -362,7 +364,7 @@ function route() {
   let h = location.hash.slice(1); const shared = /^d-/.test(h) ? decodeDesign(h) : null; if (!PAGES.includes(h)) h = 'home';
   PAGES.forEach(p => { $('#p-' + p).hidden = p !== h; }); $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.p === h));
   ['hero', 'studio', 'animate'].forEach(stopAnim);
-  if (h === 'home') initHome(); else if (h === 'browse') initBrowse(); else if (h === 'studio') buildStudio(); else if (h === 'setup') initSetup(); else if (h === 'saver') { if (window.initSaver) initSaver(); }  else if (h === 'custom') { if (window.initCustom) initCustom(); } else if (h === 'animate') initAnimate(); else initSaved();
+  if (h === 'home') initHome(); else if (h === 'browse') initBrowse(); else if (h === 'studio') buildStudio(); else if (h === 'setup') initSetup(); else if (h === 'saver') { if (window.initSaver) initSaver(); }  else if (h === 'custom') { if (window.initCustom) initCustom(); } else if (h === 'animate') { try { initAnimate(); } catch (e) {} } else initSaved();
   if (shared) openView(shared);
 }
 window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });

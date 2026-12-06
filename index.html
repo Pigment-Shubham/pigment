@@ -1872,19 +1872,24 @@ function plPrep(im) {
   return im.__pl = { stars, bloom: bc, avg: r2h(r / n, g / n, b / n) };
 }
 function drawPhotoLive(ctx, w, h, d, t, o) {
-  ctx.fillStyle = d.colors[0]; ctx.fillRect(0, 0, w, h); const im = window.__photo; if (!im || !im.width || im.complete === false) return;
-  const P = plPrep(im), k = (o.detail == null ? 50 : o.detail) / 50, p = (t / 16) % 1, a = p * Math.PI * 2, s = Math.min(w, h);
-  const sc = Math.max(w / im.width, h / im.height) * (1.035 + .012 * Math.sin(a) * k), dw = im.width * sc, dh = im.height * sc, dx = (w - dw) / 2 + Math.sin(a) * w * .006 * k, dy = (h - dh) / 2 + Math.cos(a) * h * .004 * k;
+  ctx.fillStyle = d.colors[0]; ctx.fillRect(0, 0, w, h); const im = (d.photo && window.PHOTOS && window.PHOTOS[d.photo]) || window.__photo; if (!im || !im.width || im.complete === false) return;
+  const fx = Object.assign({ stars: 1, glow: 1, mist: 1, fly: 1, sway: 1 }, o.fx || {}), P = plPrep(im), k = (o.detail == null ? 50 : o.detail) / 50, p = (t / 16) % 1, a = p * Math.PI * 2, s = Math.min(w, h);
+  const sc = Math.max(w / im.width, h / im.height) * (1.035 + .012 * Math.sin(a) * k * fx.sway), dw = im.width * sc, dh = im.height * sc, dx = (w - dw) / 2 + Math.sin(a) * w * .006 * k * fx.sway, dy = (h - dh) / 2 + Math.cos(a) * h * .004 * k * fx.sway;
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, dx, dy, dw, dh);
   if (o.water) { const wy = h * (o.horizon || .66), step = Math.max(2, Math.round(h / 400)); for (let y = wy; y < h; y += step) { const u = (y - wy) / (h - wy), off = (Math.sin(u * 38 - a * 2) * .6 + Math.sin(u * 17 + a) * .4) * w * .0045 * (.15 + u) * k, sy = (y - dy) / sc; ctx.drawImage(im, 0, sy, im.width, step / sc, dx + off, y, dw, step + 1); } }
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  ctx.globalAlpha = Math.min(.5, (.2 + .1 * Math.sin(a * 2)) * k); ctx.drawImage(P.bloom, dx, dy, dw, dh); ctx.globalAlpha = 1;
-  P.stars.forEach((st, i) => { const tw = Math.pow(.5 + .5 * Math.sin(a * (1 + i % 3) + i * 1.7), 2), x = dx + st[0] * dw, y = dy + st[1] * dh, r = s / 380 * (1 + st[2] * 1.5), al = Math.min(1, .8 * tw * k);
+  if (fx.glow) { ctx.globalAlpha = Math.min(.5, (.2 + .1 * Math.sin(a * 2)) * k); ctx.drawImage(P.bloom, dx, dy, dw, dh); ctx.globalAlpha = 1; }
+  if (fx.stars) P.stars.forEach((st, i) => { const tw = Math.pow(.5 + .5 * Math.sin(a * (1 + i % 3) + i * 1.7), 2), x = dx + st[0] * dw, y = dy + st[1] * dh, r = s / 380 * (1 + st[2] * 1.5), al = Math.min(1, .8 * tw * k);
     const g = ctx.createRadialGradient(x, y, 0, x, y, r * 3); g.addColorStop(0, rgba('#ffffff', al)); g.addColorStop(1, rgba('#ffffff', 0)); ctx.fillStyle = g; ctx.fillRect(x - r * 3, y - r * 3, r * 6, r * 6);
     if (i < 14) { ctx.strokeStyle = rgba('#ffffff', al * .6); ctx.lineWidth = Math.max(1, r * .22); ctx.beginPath(); ctx.moveTo(x - r * 5 * tw, y); ctx.lineTo(x + r * 5 * tw, y); ctx.moveTo(x, y - r * 5 * tw); ctx.lineTo(x, y + r * 5 * tw); ctx.stroke(); } });
   const tint = mix(P.avg, '#ffffff', .5);
-  for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) { const x = (((i + j * .37) / 5 + (j % 2 ? p : -p) + 2) % 1) * w * 1.4 - w * .2, y = h * (.5 + j * .17) + Math.sin(a + i + j) * h * .01, rr = w * .18, g = ctx.createRadialGradient(x, y, 0, x, y, rr); g.addColorStop(0, rgba(tint, .09 * k)); g.addColorStop(1, rgba(tint, 0)); ctx.fillStyle = g; ctx.save(); ctx.translate(x, y); ctx.scale(1, .32); ctx.translate(-x, -y); ctx.fillRect(x - rr, y - rr, rr * 2, rr * 2); ctx.restore(); }
-  const R = rng(d.seed + 5); for (let i = 0; i < 36; i++) { const bx = R(), by = R(), sp = 1 + Math.floor(R() * 2), ph = R() * 6.283, y = (((by - p * sp) % 1) + 1) % 1 * h, x = bx * w + Math.sin(a * 2 + ph) * w * .012, tw = .4 + .6 * Math.sin(a * 3 + ph) ** 2, r = s / 330 * (.6 + R()); const g = ctx.createRadialGradient(x, y, 0, x, y, r * 3); g.addColorStop(0, rgba(tint, .7 * tw * k)); g.addColorStop(1, rgba(tint, 0)); ctx.fillStyle = g; ctx.fillRect(x - r * 3, y - r * 3, r * 6, r * 6); }
+  if (fx.mist) for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) { const x = (((i + j * .37) / 5 + (j % 2 ? p : -p) + 2) % 1) * w * 1.4 - w * .2, y = h * (.5 + j * .17) + Math.sin(a + i + j) * h * .01, rr = w * .18, g = ctx.createRadialGradient(x, y, 0, x, y, rr); g.addColorStop(0, rgba(tint, .09 * k)); g.addColorStop(1, rgba(tint, 0)); ctx.fillStyle = g; ctx.save(); ctx.translate(x, y); ctx.scale(1, .32); ctx.translate(-x, -y); ctx.fillRect(x - rr, y - rr, rr * 2, rr * 2); ctx.restore(); }
+  const R = rng(d.seed + 5); if (fx.fly) for (let i = 0; i < 36; i++) { const bx = R(), by = R(), sp = 1 + Math.floor(R() * 2), ph = R() * 6.283, y = (((by - p * sp) % 1) + 1) % 1 * h, x = bx * w + Math.sin(a * 2 + ph) * w * .012, tw = .4 + .6 * Math.sin(a * 3 + ph) ** 2, r = s / 330 * (.6 + R()); const g = ctx.createRadialGradient(x, y, 0, x, y, r * 3); g.addColorStop(0, rgba(tint, .7 * tw * k)); g.addColorStop(1, rgba(tint, 0)); ctx.fillStyle = g; ctx.fillRect(x - r * 3, y - r * 3, r * 6, r * 6); }
+  if (o.fall && o.fall !== 'none') { const Q = rng(d.seed + 9), kind = o.fall, n = kind === 'rain' ? 140 : kind === 'snow' ? 110 : 60; for (let i = 0; i < n; i++) { const bx = Q(), by = Q(), sp = 1 + Math.floor(Q() * 3), ph = Q() * 6.283, sz = .5 + Q();
+      if (kind === 'rain') { const y = (((by + p * sp * 3) % 1) + 1) % 1 * (h * 1.2) - h * .1, x = bx * w * 1.2 - w * .1 + (y / h) * w * .04; ctx.strokeStyle = rgba(tint, .22 * Math.min(1.6, k)); ctx.lineWidth = Math.max(1, s / 900 * sz); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - s * .006, y + s * .045 * sz); ctx.stroke(); }
+      else if (kind === 'snow') { const y = (((by + p * sp) % 1) + 1) % 1 * h, x = bx * w + Math.sin(a * 2 + ph) * w * .02, r = s / 260 * sz; ctx.fillStyle = rgba('#ffffff', .75 * Math.min(1, k)); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+      else if (kind === 'embers') { const y = h - (((by + p * sp) % 1) + 1) % 1 * h, x = bx * w + Math.sin(a * 3 + ph) * w * .02, r = s / 240 * sz, g = ctx.createRadialGradient(x, y, 0, x, y, r * 3); g.addColorStop(0, rgba('#ffb060', .9 * Math.min(1, k))); g.addColorStop(1, rgba('#ff5a20', 0)); ctx.fillStyle = g; ctx.fillRect(x - r * 3, y - r * 3, r * 6, r * 6); }
+      else { const y = (((by + p * sp) % 1) + 1) % 1 * h, x = bx * w + Math.sin(a * 2 + ph) * w * .04, r = s / 120 * sz; ctx.save(); ctx.translate(x, y); ctx.rotate(a * sp + ph); ctx.fillStyle = rgba('#ffc2d4', .7 * Math.min(1, k)); ctx.beginPath(); ctx.ellipse(0, 0, r, r * .5, 0, 0, 7); ctx.fill(); ctx.restore(); } } }
   ctx.restore();
 }
 
@@ -2072,7 +2077,7 @@ async function saveBlob(blob, name, noShare) {
 const LOOP = 16;
 function liveHTML(d) {
   const helpers = { clamp, h2r, r2h, rgba, mix, lum, ramp, rng, hash, vnoise, makeCanvas, grainTile, menuBand, cmdPath, softBg, rr, appleFont, pillScene, c3mixr, c3ramp, c3norm, c3crs, c3dot, c3rotm, c3app, c3grid, c3tube, c3mesh, c3quads, c3draw, c3chrome, c3satin, c3silver, c3crown, c3mirror, c3xf, c3render, c3glass, c3glow, c3bloom, c3bg, c3dims, plPrep }, fnn = styleOf(d.style)[2];
-  let pre = ''; if (d.style === 'photolive' && window.__photo) { const im = window.__photo, k = Math.min(1, 3840 / im.width), c = makeCanvas(Math.round(im.width * k), Math.round(im.height * k)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); pre = '\nwindow.__photo = new Image(); window.__photo.src = ' + JSON.stringify(c.toDataURL('image/jpeg', .88)) + ';\n'; }
+  let pre = ''; const pim = (d.photo && window.PHOTOS && window.PHOTOS[d.photo]) || window.__photo; if (d.style === 'photolive' && pim) { const im = pim, k = Math.min(1, 3840 / im.width), c = makeCanvas(Math.round(im.width * k), Math.round(im.height * k)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); pre = '\nwindow.__photo = new Image(); window.__photo.src = ' + JSON.stringify(c.toDataURL('image/jpeg', .88)) + ';\n'; }
   const src = Object.entries(helpers).map(([n, f]) => { const t = f.toString(); return t.startsWith('function') ? t : 'const ' + n + ' = ' + t + ';'; }).join('\n') + '\n' + fnn.toString();
   const D = { style: d.style, colors: d.colors, seed: d.seed, recipe: d.recipe, o: Object.assign({ detail: 50, grain: 45 }, d.o || {}, d.style === 'daysky' ? { realtime: true } : {}) };
   return '<!doctype html><html><head><meta charset="utf-8"><title>' + d.name.replace(/[<>&]/g, '') + ' (Pigment live wallpaper)</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;overflow:hidden;background:' + d.colors[0] + '}canvas{display:block;width:100vw;height:100vh;object-fit:cover}</style></head><body><canvas id="c"></canvas><script>\nlet GRAIN = null;\n' + src +
@@ -2221,10 +2226,10 @@ function drawView() {
   const acts = document.createElement('div'); acts.className = 'acts';
   const dl = document.createElement('button'); dl.className = 'pill accent'; dl.textContent = TOUCH ? 'Save image' : 'Download'; dl.onclick = () => download(d, vDev);
   const pv = document.createElement('button'); pv.className = 'pill line'; pv.textContent = 'Preview'; pv.onclick = () => openPreview(d);
-  const rm = document.createElement('button'); rm.className = 'pill line'; rm.textContent = 'Remix'; rm.onclick = () => { closeView(); loadStudio(d); location.hash = '#studio'; };
+  const rm = document.createElement('button'); rm.className = 'pill line'; rm.textContent = 'Remix'; rm.onclick = () => { closeView(); if (d.style === 'photolive') { anLoad(d); return; } loadStudio(d); location.hash = '#studio'; };
   const sv = document.createElement('button'); sv.className = 'pill line'; sv.textContent = 'Save'; sv.onclick = () => saveDesign(d);
   const x = document.createElement('button'); x.className = 'pill line sm'; x.textContent = 'Close'; x.onclick = closeView; x.style.marginTop = 'auto'; x.style.alignSelf = 'flex-start';
-  acts.append(dl, pv, rm, sv);
+  acts.append(dl, pv, rm); if (!d.photo) acts.append(sv);
   const szs = document.createElement('select'); szs.className = 'pill line sm'; szs.setAttribute('aria-label', 'Download size'); fillSizes(szs, vDev, vSize); szs.onchange = () => { vSize = szs.value; }; dl.onclick = () => download(d, vDev, szs.value);
   const ex = document.createElement('div'); ex.className = 'acts';
   const pr = document.createElement('button'); pr.className = 'pill line sm'; pr.textContent = 'Light + dark pair'; pr.onclick = () => downloadPair(d, vDev, szs.value);
@@ -2275,12 +2280,14 @@ requestAnimationFrame(frame);`;
   return '<!doctype html><html><head><meta charset="utf-8"><title>Pigment rotating wallpaper</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;overflow:hidden;background:#000}canvas{position:absolute;left:0;top:0;width:100vw;height:100vh;object-fit:cover;transition:opacity 2s}</style></head><body><canvas id="a"></canvas><canvas id="b" style="opacity:0"></canvas><script>\nlet GRAIN = null;\n' + src + '\n' + run + '\n<\/script></body></html>';
 }
 function dailyPicks() { const day = Math.floor(Date.now() / 864e5), live = ALL.filter(a => styleOf(a.style)[3]), out = []; for (let i = 0; i < 6; i++) out.push(live[(day * 7919 + i * 104729) % live.length]); return out; }
-function initSaved() {
+async function initSaved() {
   { const box = $('#plBox'); box.textContent = ''; const sel = document.createElement('select'); sel.className = 'pill line sm'; sel.setAttribute('aria-label', 'Change every'); [[5, 'every 5 minutes'], [15, 'every 15 minutes'], [30, 'every 30 minutes'], [60, 'every hour']].forEach(([v, l]) => { const o = document.createElement('option'); o.value = v; o.textContent = 'Change ' + l; sel.appendChild(o); }); sel.value = 15;
     const b = document.createElement('button'); b.className = 'pill line sm'; b.textContent = 'Rotating live file (.html)'; b.onclick = () => { let l = saved().filter(d => styleOf(d.style)[3]), note = ''; if (l.length < 2) { l = dailyPicks(); note = ' (using today\'s picks, since you have fewer than 2 saved live ones)'; } saveBlob(new Blob([playlistHTML(l, +sel.value)], { type: 'text/html' }), 'pigment-rotation-live.html'); toast('Rotating file with ' + l.length + ' wallpapers' + note); }; if (!TOUCH) box.append(sel, b); }
-  const host = $('#savedGal'); host.textContent = ''; const l = saved(); updSaved();
+  const host = $('#savedGal'); host.textContent = ''; const all = saved(), flt = window.SAVED_FILTER, l = flt ? all.filter(x => flt.includes(x.id)) : all; updSaved();
+  if (flt) { const bn = document.createElement('div'); bn.className = 'empty'; bn.style.cssText = 'padding:12px 16px;margin-bottom:14px;grid-column:1/-1'; bn.textContent = 'Showing ' + l.length + ' item' + (l.length === 1 ? '' : 's') + ' the assistant found. '; const cl = document.createElement('button'); cl.className = 'pill line sm'; cl.textContent = 'Show everything'; cl.onclick = () => { window.SAVED_FILTER = null; initSaved(); }; bn.appendChild(cl); host.appendChild(bn); }
   if (!l.length) { const e = document.createElement('div'); e.className = 'empty'; e.innerHTML = '<p style="margin:0 0 14px">Nothing saved yet. Open a wallpaper and press Save, or make one in the studio.</p>'; const a = document.createElement('a'); a.className = 'pill'; a.href = '#browse'; a.textContent = 'Browse wallpapers'; e.appendChild(a); host.appendChild(e); return; }
-  l.forEach((d, i) => { const c = card(d, 'phone', openView, i); const rm = document.createElement('span'); rm.className = 'live'; rm.textContent = 'Remove'; rm.style.cursor = 'pointer'; rm.onclick = ev => { ev.stopPropagation(); LS.set('pg_saved', saved().filter(x => x.id !== d.id)); if (window.cloudDel) cloudDel(d.id); initSaved(); toast('Removed'); }; $('.m', c).appendChild(rm); host.appendChild(c); });
+  await phLoad(l.filter(d => d.photo).map(d => d.photo));
+  l.forEach((d, i) => { const c = card(d, 'phone', openView, i); const rm = document.createElement('span'); rm.className = 'live'; rm.textContent = 'Remove'; rm.style.cursor = 'pointer'; rm.onclick = ev => { ev.stopPropagation(); LS.set('pg_saved', saved().filter(x => x.id !== d.id)); if (d.photo) phDel(d.photo); if (window.cloudDel) cloudDel(d.id); initSaved(); toast('Removed'); }; $('.m', c).appendChild(rm); host.appendChild(c); });
 }
 
 /* ---------- browse + home ---------- */
@@ -2357,7 +2364,7 @@ function route() {
   let h = location.hash.slice(1); const shared = /^d-/.test(h) ? decodeDesign(h) : null; if (!PAGES.includes(h)) h = 'home';
   PAGES.forEach(p => { $('#p-' + p).hidden = p !== h; }); $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.p === h));
   ['hero', 'studio', 'animate'].forEach(stopAnim);
-  if (h === 'home') initHome(); else if (h === 'browse') initBrowse(); else if (h === 'studio') buildStudio(); else if (h === 'setup') initSetup(); else if (h === 'saver') { if (window.initSaver) initSaver(); }  else if (h === 'custom') { if (window.initCustom) initCustom(); } else if (h === 'animate') initAnimate(); else initSaved();
+  if (h === 'home') initHome(); else if (h === 'browse') initBrowse(); else if (h === 'studio') buildStudio(); else if (h === 'setup') initSetup(); else if (h === 'saver') { if (window.initSaver) initSaver(); }  else if (h === 'custom') { if (window.initCustom) initCustom(); } else if (h === 'animate') { try { initAnimate(); } catch (e) {} } else initSaved();
   if (shared) openView(shared);
 }
 window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
@@ -2915,53 +2922,116 @@ body.saving #cur{display:none}
 
 /* ---------- Animate tab: bring your own picture to life ---------- */
 var AN;
-function anD() { return ({ id: 'animate', style: 'photolive', name: 'Animated photo', colors: AN.colors, seed: 7, o: { detail: AN.detail, speed: AN.speed / 100, water: AN.water, horizon: AN.horizon / 100, calm: AN.dev === 'phone' && AN.calm } }); }
+const AN_FX = [['stars', 'Stars'], ['glow', 'Glow'], ['mist', 'Mist'], ['fly', 'Fireflies'], ['sway', 'Sway']], AN_FALL = [['none', 'No weather'], ['snow', 'Snow'], ['rain', 'Rain'], ['embers', 'Embers'], ['petals', 'Petals']];
+const AN_PRESETS = [
+  ['Dreamy', { fx: { stars: 1, glow: 1, mist: 1, fly: 1, sway: 1 }, fall: 'none', detail: 60, speed: 80 }],
+  ['Night sky', { fx: { stars: 1, glow: 1, mist: 0, fly: 1, sway: 1 }, fall: 'none', detail: 75, speed: 100 }],
+  ['Misty', { fx: { stars: 0, glow: 1, mist: 1, fly: 0, sway: 1 }, fall: 'none', detail: 55, speed: 60 }],
+  ['Snowfall', { fx: { stars: 1, glow: 1, mist: 1, fly: 0, sway: 1 }, fall: 'snow', detail: 55, speed: 80 }],
+  ['Rainy', { fx: { stars: 0, glow: 0, mist: 1, fly: 0, sway: 1 }, fall: 'rain', detail: 60, speed: 120 }],
+  ['Fireflies', { fx: { stars: 0, glow: 1, mist: 0, fly: 1, sway: 1 }, fall: 'none', detail: 70, speed: 90 }],
+  ['Embers', { fx: { stars: 0, glow: 1, mist: 0, fly: 0, sway: 1 }, fall: 'embers', detail: 65, speed: 90 }],
+  ['Calm', { fx: { stars: 1, glow: 1, mist: 0, fly: 0, sway: 0 }, fall: 'none', detail: 30, speed: 60 }]];
+function anFresh() { return { img: null, name: 'Animated photo', colors: PALS[0][1].slice(), dev: 'desk', detail: 50, speed: 100, water: false, horizon: 66, calm: false, size: null, fx: { stars: 1, glow: 1, mist: 1, fly: 1, sway: 1 }, fall: 'none', size0: null, saved: false }; }
+function anD() { return { id: 'animate', style: 'photolive', name: AN.name, colors: AN.colors, seed: 7, o: { detail: AN.detail, speed: AN.speed / 100, water: AN.water, horizon: AN.horizon / 100, fx: Object.assign({}, AN.fx), fall: AN.fall, calm: AN.dev === 'phone' && AN.calm } }; }
+/* ----- picture storage for saved items (IndexedDB, stays on this device) ----- */
+function phDB() { return new Promise((res, rej) => { const r = indexedDB.open('pigment-photos', 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function phPut(id, blob) { const db = await phDB(); return new Promise((res, rej) => { const t = db.transaction('p', 'readwrite'); t.objectStore('p').put(blob, id); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); }
+async function phGet(id) { const db = await phDB(); return new Promise((res, rej) => { const q = db.transaction('p').objectStore('p').get(id); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+async function phDel(id) { try { const db = await phDB(); db.transaction('p', 'readwrite').objectStore('p').delete(id); if (window.PHOTOS) delete window.PHOTOS[id]; } catch (e) {} }
+async function phLoad(ids) { window.PHOTOS = window.PHOTOS || {}; for (const id of ids) { if (window.PHOTOS[id]) continue; try { const b = await phGet(id); if (!b) continue; const im = new Image(); await new Promise(r => { im.onload = r; im.onerror = r; im.src = URL.createObjectURL(b); }); window.PHOTOS[id] = im; } catch (e) {} } }
+async function anSave() {
+  if (!AN.img) { toast('Choose a picture first.'); return; }
+  try {
+    const im = AN.img, k = Math.min(1, 1920 / Math.max(im.width, im.height)), c = makeCanvas(Math.round(im.width * k), Math.round(im.height * k)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .88)), pid = 'p' + Date.now(); await phPut(pid, blob); window.PHOTOS = window.PHOTOS || {}; window.PHOTOS[pid] = im;
+    const d = anD(), l = saved(); l.unshift({ id: 'u' + Date.now(), style: 'photolive', name: d.name, colors: d.colors.slice(), seed: d.seed, photo: pid, o: d.o }); LS.set('pg_saved', l); updSaved();
+    AN.saved = true; anSync(); toast('Saved! Find it under Saved in the menu.');
+  } catch (e) { toast('Could not save that picture on this device.'); }
+}
+function anLoad(d) { if (!AN) AN = anFresh(); AN.name = d.name; AN.colors = d.colors.slice(); const o = d.o || {}; AN.detail = o.detail == null ? 50 : o.detail; AN.speed = Math.round((o.speed || 1) * 100); AN.water = !!o.water; AN.horizon = Math.round((o.horizon || .66) * 100); AN.fx = Object.assign({ stars: 1, glow: 1, mist: 1, fly: 1, sway: 1 }, o.fx || {}); AN.fall = o.fall || 'none'; AN.dev = 'desk'; AN.saved = false; const im = window.PHOTOS && window.PHOTOS[d.photo]; if (im) { AN.img = im; window.__photo = im; } location.hash = '#animate'; if (!$('#p-animate').hidden) initAnimate(); }
+/* ----- describe it: Claude when available, plain keywords otherwise ----- */
+function anKeywords(text) {
+  const t = ' ' + text.toLowerCase() + ' ', has = re => re.test(t), fx = { stars: 0, glow: 0, mist: 0, fly: 0, sway: 1 }, c = { fx, fall: 'none', detail: 55, speed: 100, water: false };
+  if (has(/star|night|sky|galaxy|space|twinkl|sparkl/)) fx.stars = 1; if (has(/glow|moon|sun|light|neon|bright|shin/)) fx.glow = 1; if (has(/mist|fog|cloud|haze|steam|smoke|dream/)) fx.mist = 1; if (has(/firefl|magic|fairy|dust|pollen|float/)) fx.fly = 1;
+  if (has(/snow|winter|flake/)) c.fall = 'snow'; else if (has(/rain|storm|drizzle|wet/)) c.fall = 'rain'; else if (has(/ember|fire|lava|campfire|ash/)) c.fall = 'embers'; else if (has(/petal|blossom|sakura|cherry|flower/)) c.fall = 'petals';
+  if (has(/water|sea|ocean|lake|river|waves?|reflection|pond/)) c.water = true;
+  if (has(/calm|slow|gentle|soft|subtle|relax|peace/)) { c.speed = 60; c.detail = 35; } if (has(/fast|lively|intense|busy|energetic|wild/)) { c.speed = 150; c.detail = 80; } if (has(/still|no sway|steady/)) fx.sway = 0;
+  if (!Object.values(fx).slice(0, 4).some(Boolean) && c.fall === 'none' && !c.water) { fx.stars = 1; fx.glow = 1; fx.mist = 1; }
+  return c;
+}
+async function anSample() { try { return window.claude && window.claude.use ? await window.claude.use('sample') : null; } catch (e) { return null; } }
+async function anAsk(text) {
+  if (!AN) AN = anFresh(); let cfg = null, via = 'basic', sample = await anSample();
+  if (sample) { try {
+    const r = await sample('You control animation effects for a wallpaper made from a picture. Turn the request into settings. Reply with ONLY JSON: {"reply":"one friendly sentence","stars":true|false,"glow":true|false,"mist":true|false,"fireflies":true|false,"sway":true|false,"weather":"none|snow|rain|embers|petals","water":true|false,"strength":0-100,"speed":25-200}. Use water only if the picture likely has water. Request: ' + text, { cache: false, modelTier: 'quick' });
+    const m = /\{[\s\S]*\}/.exec(r && r.text || ''), j = m && JSON.parse(m[0]); if (j) { cfg = { fx: { stars: +!!j.stars, glow: +!!j.glow, mist: +!!j.mist, fly: +!!j.fireflies, sway: +(j.sway !== false) }, fall: ['snow', 'rain', 'embers', 'petals'].includes(j.weather) ? j.weather : 'none', water: !!j.water, detail: Math.max(0, Math.min(100, +j.strength || 55)), speed: Math.max(25, Math.min(200, +j.speed || 100)), reply: String(j.reply || '') }; via = 'claude'; }
+  } catch (e) {} }
+  if (!cfg) cfg = anKeywords(text);
+  AN.fx = Object.assign({ stars: 0, glow: 0, mist: 0, fly: 0, sway: 1 }, cfg.fx); AN.fall = cfg.fall; AN.water = !!cfg.water; AN.detail = cfg.detail; AN.speed = cfg.speed; AN.saved = false;
+  if (!$('#p-animate').hidden && AN.syncUI) AN.syncUI();
+  const on = AN_FX.filter(([k]) => AN.fx[k]).map(([, l]) => l.toLowerCase()).concat(AN.fall !== 'none' ? [AN.fall] : [], AN.water ? ['water shimmer'] : []);
+  return { reply: (cfg.reply || 'Done.') + ' Now on: ' + (on.join(', ') || 'nothing') + '.' + (AN.img ? '' : ' Choose a picture to see it.'), via };
+}
 function initAnimate() {
-  if (!AN) AN = { img: null, colors: PALS[0][1].slice(), dev: 'desk', detail: 50, speed: 100, water: false, horizon: 66, calm: false, size: null };
+  if (!AN) AN = anFresh();
   const root = $('#p-animate');
   if (!root.dataset.built) {
-    root.dataset.built = '1';
     root.innerHTML = '<div class="head"><div><div class="kick">Animate</div><h2 class="h2" style="margin-top:8px">Bring your picture to life</h2></div></div>' +
       '<div class="studio"><div class="panel">' +
-      '<div><h4>Your picture</h4><p class="muted" style="margin:0 0 10px">Pick any wallpaper you love. Stars twinkle, the glow breathes, mist drifts and water shimmers. Use a clean image with no menu bar or dock in it.</p><label class="pill accent" style="cursor:pointer;display:inline-flex" id="anPick">Choose a picture<input id="anFile" type="file" accept="image/*" hidden></label></div>' +
+      '<div><h4>Your picture</h4><p class="muted" style="margin:0 0 10px">Pick any wallpaper you love. Use a clean image with no menu bar or dock in it.</p><label class="pill accent" style="cursor:pointer;display:inline-flex" id="anPick">Choose a picture<input id="anFile" type="file" accept="image/*" hidden></label></div>' +
+      '<div><h4>Describe how it should move</h4><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="anAi" maxlength="140" placeholder="e.g. twinkling stars and falling snow" style="flex:1;min-width:150px;padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit"><button class="pill line" id="anAiGo" type="button">Make it move</button></div><small class="muted" id="anAiNote"></small></div>' +
+      '<div><h4>Looks</h4><div class="chips" id="anPre"></div></div>' +
+      '<div><h4>Effects</h4><div class="acts" id="anFx"></div><div class="acts" style="margin-top:8px"><select class="pill line" id="anFall" aria-label="Weather"></select><button class="pill line" id="anWater" type="button">Water shimmer</button></div></div>' +
       '<div class="sl"><div><span>Strength</span><span id="anVd"></span></div><input type="range" id="anD" min="0" max="100"></div>' +
       '<div class="sl"><div><span>Speed</span><span id="anVs"></span></div><input type="range" id="anS" min="25" max="200" step="5"></div>' +
       '<div class="sl" id="anHz" hidden><div><span>Water starts at</span><span id="anVh"></span></div><input type="range" id="anH" min="30" max="95"></div>' +
-      '<div class="acts"><button class="pill line" id="anWater" type="button">Water shimmer</button><button class="pill line" id="anCalm" type="button" hidden>Calm clock area</button><select class="pill line" id="anSize" aria-label="Size"></select></div>' +
-      '<div class="acts"><button class="pill accent" id="anLoop" type="button">Loop video</button><button class="pill line" id="anLive" type="button">Live file (.html)</button><button class="pill line" id="anStill" type="button">Still image</button></div>' +
+      '<div class="acts"><button class="pill line" id="anCalm" type="button" hidden>Calm clock area</button><select class="pill line" id="anSize" aria-label="Size"></select></div>' +
+      '<div class="acts"><button class="pill accent" id="anSave" type="button">Save to collection</button><button class="pill line" id="anLoop" type="button">Loop video</button><button class="pill line" id="anLive" type="button">Live file (.html)</button><button class="pill line" id="anStill" type="button">Still image</button></div>' +
       '<p class="muted" id="anNote" style="margin:0">Loop video is a seamless 16 second mp4 that apps like Wallspace, Plash and Lively can use.</p></div>' +
       '<div class="stagebig"><div style="width:100%;display:flex;flex-direction:column;align-items:center"><div class="stagetop"><div class="kick" id="anName" style="align-self:center">Nothing yet</div><div class="seg" id="anDev"><button data-d="phone">Phone</button><button data-d="desk" class="on">Desktop</button></div></div><div id="anStage" style="width:100%;display:grid;place-items:center"></div></div></div></div>';
-    $('#anFile').onchange = e => { const f = e.target.files && e.target.files[0]; if (!f) return; const im = new Image(); im.onload = () => { window.__photo = im; AN.img = im; try { AN.colors = paletteFromImage(im); } catch (x) {} anBuild(); toast('Your picture is moving.'); }; im.onerror = () => toast('Could not open that image.'); im.src = URL.createObjectURL(f); e.target.value = ''; };
-    const sl = (id, vid, key, fmt) => { const r = $(id); r.value = AN[key]; $(vid).textContent = fmt(AN[key]); r.oninput = () => { AN[key] = +r.value; $(vid).textContent = fmt(AN[key]); }; };
+    $('#anFile').onchange = e => { const f = e.target.files && e.target.files[0]; if (!f) return; const im = new Image(); im.onload = () => { window.__photo = im; AN.img = im; AN.name = (f.name || '').replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' ').trim().slice(0, 30) || 'Animated photo'; AN.saved = false; try { AN.colors = paletteFromImage(im); } catch (x) {} anBuild(); toast('Your picture is moving.'); }; im.onerror = () => toast('Could not open that image.'); im.src = URL.createObjectURL(f); e.target.value = ''; };
+    const sl = (id, vid, key, fmt) => { const r = $(id); r.oninput = () => { AN[key] = +r.value; AN.saved = false; $(vid).textContent = fmt(AN[key]); }; };
     sl('#anD', '#anVd', 'detail', v => v); sl('#anS', '#anVs', 'speed', v => (v / 100).toFixed(2).replace(/0$/, '') + '×'); sl('#anH', '#anVh', 'horizon', v => v + '%');
-    $('#anWater').onclick = () => { AN.water = !AN.water; anSync(); };
+    AN_FX.forEach(([k, l]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'pill line'; b.dataset.k = k; b.onclick = () => { AN.fx[k] = AN.fx[k] ? 0 : 1; AN.saved = false; anSync(); }; $('#anFx').appendChild(b); });
+    AN_FALL.forEach(([v, l]) => { const o = document.createElement('option'); o.value = v; o.textContent = l; $('#anFall').appendChild(o); }); $('#anFall').onchange = () => { AN.fall = $('#anFall').value; AN.saved = false; };
+    AN_PRESETS.forEach(([n, c]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = n; b.onclick = () => { AN.fx = Object.assign({}, c.fx); AN.fall = c.fall; AN.detail = c.detail; AN.speed = c.speed; AN.saved = false; anSync(); }; $('#anPre').appendChild(b); });
+    $('#anWater').onclick = () => { AN.water = !AN.water; AN.saved = false; anSync(); };
     $('#anCalm').onclick = () => { AN.calm = !AN.calm; anSync(); };
     $$('#anDev button').forEach(b => b.onclick = () => { AN.dev = b.dataset.d; AN.size = null; anBuild(); });
     $('#anSize').onchange = () => { AN.size = $('#anSize').value; };
+    const go = async () => { const t = $('#anAi').value.trim(); if (!t) return; $('#anAiNote').textContent = 'Thinking…'; const r = await anAsk(t); $('#anAiNote').textContent = r.reply; };
+    $('#anAiGo').onclick = go; $('#anAi').onkeydown = e => { if (e.key === 'Enter') go(); };
     const need = () => { if (!AN.img) { toast('Choose a picture first.'); return false; } return true; };
+    $('#anSave').onclick = anSave;
     $('#anLoop').onclick = () => { if (need()) recordLoop(anD(), AN.dev === 'phone' ? 'phone' : 'desk'); };
     $('#anLive').onclick = () => { if (need()) saveBlob(new Blob([liveHTML(anD())], { type: 'text/html' }), 'animated-photo-live.html'); };
     $('#anStill').onclick = () => { if (need()) download(anD(), AN.dev, $('#anSize').value); };
     if (TOUCH) $('#anLive').hidden = true;
+    AN.syncUI = anSync; root.dataset.built = '1';
   }
   anBuild();
 }
 function anSync() {
+  $('#anD').value = AN.detail; $('#anVd').textContent = AN.detail; $('#anS').value = AN.speed; $('#anVs').textContent = (AN.speed / 100).toFixed(2).replace(/0$/, '') + '×'; $('#anH').value = AN.horizon; $('#anVh').textContent = AN.horizon + '%';
+  $$('#anFx button').forEach(b => { const l = AN_FX.find(x => x[0] === b.dataset.k)[1]; b.textContent = l + (AN.fx[b.dataset.k] ? ' ✓' : ''); }); $('#anFall').value = AN.fall;
   $('#anWater').textContent = AN.water ? 'Water shimmer ✓' : 'Water shimmer'; $('#anHz').hidden = !AN.water;
   $('#anCalm').hidden = AN.dev !== 'phone'; $('#anCalm').textContent = AN.calm ? 'Calm clock area ✓' : 'Calm clock area';
   $$('#anDev button').forEach(b => b.classList.toggle('on', b.dataset.d === AN.dev));
+  const sv = $('#anSave'); sv.textContent = AN.saved ? 'Saved ✓ View in Saved' : 'Save to collection'; sv.onclick = AN.saved ? () => { location.hash = '#saved'; } : anSave;
 }
 function anBuild() {
   stopAnim('animate'); anSync(); fillSizes($('#anSize'), AN.dev, AN.size);
   const st = $('#anStage'), [W, H] = DIM[AN.dev];
   if (!AN.img) { st.innerHTML = '<div class="empty" style="padding:60px 20px;text-align:center"><p style="margin:0 0 14px">Choose a picture to see it come alive here.</p></div>'; $('#anName').textContent = 'Nothing yet'; return; }
-  $('#anName').textContent = 'Animated photo';
+  $('#anName').textContent = AN.name;
   st.innerHTML = '<div class="' + (AN.dev === 'phone' ? 'frame-p' : 'frame-d') + '"><canvas id="anCv" width="' + W + '" height="' + H + '"></canvas></div>';
   startAnim('animate', $('#anCv'), anD, 30, AN.dev === 'desk' ? { menubar: true } : null);
 }
+if (location.hash.slice(1) === 'animate') initAnimate();
 
 /* ---------- local profile (name + picture), version check ---------- */
-const APP_VERSION = '3.25.0';
+const APP_VERSION = '3.26.0';
 (function () {
   const btn = $('#authBtn'), av = $('#authView'), box = $('#authActs');
   let P = LS.get('pg_profile', null);
@@ -3069,10 +3139,21 @@ setTimeout(() => {
   const toggle = on => { panel.hidden = !on; fab.classList.toggle('open', on); if (on) { if (!msgs.children.length) hello(); setTimeout(() => inp.focus(), 50); } };
   fab.onclick = () => toggle(panel.hidden); panel.querySelector('.aix').onclick = () => toggle(false);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden && $('#view').hidden && $('#prev').hidden) toggle(false); });
+  const pg = () => location.hash.slice(1).split('&')[0] || 'home';
+  const PM = {
+    saver: ['Finds screensavers', "I can find screensavers for you. Describe the mood, colours or speed and I'll pick matching styles and set them up.", ['Calm ocean at night', 'Neon and fast', 'Soft pastel, slow changes', 'Something like northern lights'], 'e.g. calm blue night, changes slowly'],
+    saved: ['Finds your saved items', "I can search what you've saved. Ask for a colour, a style or a name and I'll pull it up.", ['Show my blue ones', 'Anything with stars', 'My animated photos', 'Something calm'], 'e.g. my purple moon ones'],
+    animate: ['Sets the motion', "Tell me how the picture should move and I'll switch the effects on for you.", ['Twinkling stars and mist', 'Falling snow, calm', 'Rain on the water', 'Fireflies and glow'], 'e.g. falling snow and twinkling stars'],
+    browse: ['Finds wallpapers', "Describe what you're after and I'll find matching wallpapers from the whole collection, or make a new one.", ['Calm teal northern lights, live', 'Neon city night for my MacBook', 'Soft pastel, still, for iPhone', 'Invent something new for me'], 'e.g. calm teal northern lights, live']
+  };
+  const modeText = () => (PM[pg()] || ['Describe a wallpaper'])[0];
   function hello() {
-    bubble('a', "Hi! Tell me what you want and I'll find or make it: a colour, a mood, a place, a style. Say if it should move or stay still, and whether it's for iPhone or MacBook.");
-    ['Invent something new for me', 'Calm teal northern lights, live', 'Neon city night for my MacBook', 'Soft pastel, still, for iPhone', 'Something like a forest at dawn'].forEach(t => { const c = document.createElement('button'); c.type = 'button'; c.textContent = t; c.onclick = () => { inp.value = t; panel.querySelector('#aiForm').requestSubmit(); }; chips.appendChild(c); });
+    const m = PM[pg()]; chips.textContent = ''; panel.querySelector('#aiMode').textContent = modeText(); inp.placeholder = m ? m[3] : 'e.g. calm teal northern lights, live';
+    bubble('a', m ? m[1] : "Hi! Tell me what you want and I'll find or make it: a colour, a mood, a place, a style. Say if it should move or stay still, and whether it's for iPhone or MacBook.");
+    (m ? m[2] : ['Invent something new for me', 'Calm teal northern lights, live', 'Neon city night for my MacBook', 'Soft pastel, still, for iPhone', 'Something like a forest at dawn']).forEach(t => { const c = document.createElement('button'); c.type = 'button'; c.textContent = t; c.onclick = () => { inp.value = t; panel.querySelector('#aiForm').requestSubmit(); }; chips.appendChild(c); });
   }
+  let lastPage = pg();
+  addEventListener('hashchange', () => { const n = pg(); if (n !== lastPage && (PM[n] || PM[lastPage])) { lastPage = n; msgs.textContent = ''; history = []; if (!panel.hidden) hello(); } else lastPage = n; panel.querySelector('#aiMode').textContent = modeText(); });
   /* ----- result card ----- */
   function resultCard(spec) {
     const d = spec.d, card = document.createElement('div'); card.className = 'aic'; let dev = spec.device, live = spec.live && styleOf(d.style)[3], key = 'ai' + Math.random();
@@ -3149,11 +3230,37 @@ setTimeout(() => {
     if (/\b(invent|create|design|original|unique|your own|from scratch|something new|surprise|imagine|make me|compose|paint)\b/.test(t)) { const d = makeDesign({ style: 'custom', recipe: autoRecipe(t, hash), palette: pals[0], name: 'Invented ' + pals[0], seed: hash % 900 + 1, speed }); items.unshift({ d, live: !wantStill, device }); if (items.length > 3) items.pop(); return { reply: 'I invented a one-off composition from your words (first card), plus matches from the built-in styles. Where Claude is connected I design these from scratch for your exact idea.', items }; }
     return { reply: 'Here are ' + items.length + ' matches' + (wantStill ? ', set to still' : '') + '. I am in basic mode, so I match your words to Pigment\'s built-in styles and colours. Use Tweak to change anything.', items };
   }
+  /* ----- page-aware helpers: Screensaver, Saved, Animate ----- */
+  const hueName = hx => { const [r, g, b] = h2r(hx).map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, dd = mx - mn; if (l < .14) return 'black dark'; if (l > .9) return 'white light'; if (dd < .08) return 'grey gray silver'; let h = mx === r ? ((g - b) / dd) % 6 : mx === g ? (b - r) / dd + 2 : (r - g) / dd + 4; h = (h * 60 + 360) % 360; return h < 15 || h >= 345 ? 'red' : h < 40 ? 'orange' : h < 65 ? 'yellow gold' : h < 160 ? 'green' : h < 195 ? 'teal aqua cyan' : h < 255 ? 'blue' : h < 290 ? 'purple violet' : 'pink magenta'; };
+  const words = t => t.toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 2 && !/^(the|and|for|with|show|find|all|any|anything|something|that|have|are|ones|one|from|like|saved|please|just)$/.test(w)).map(w => w.replace(/s$/, ''));
+  const json = async (sample, prompt) => { const r = await sample(prompt, { cache: false, modelTier: 'quick' }), m = /\{[\s\S]*\}/.exec(r && r.text || ''); if (!m) throw new Error('bad'); return JSON.parse(m[0]); };
+  const mini = (d, w, h) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'aimini'; b.style.cssText = 'border:0;background:none;padding:0;cursor:pointer;text-align:left;color:inherit;font:inherit;width:' + w + 'px'; const cv = makeCanvas(w * 2, h * 2); cv.style.cssText = 'width:' + w + 'px;height:' + h + 'px;border-radius:10px;display:block'; paintTo(cv, d, 2, null); const n = document.createElement('small'); n.textContent = d.name; n.style.cssText = 'display:block;margin-top:4px;font-size:calc(11px*var(--ts,1));overflow:hidden;text-overflow:ellipsis;white-space:nowrap'; b.append(cv, n); return b; };
+  async function savedFind(text, sample) {
+    const l = saved(); if (!l.length) return { reply: "You haven't saved anything yet. Save a wallpaper from Browse or Studio, or animate a photo, and I can find it later." };
+    await phLoad(l.filter(d => d.photo).map(d => d.photo)); const info = d => d.name + ' ' + styleOf(d.style)[1] + ' ' + styleOf(d.style)[4] + ' ' + (d.photo ? 'animated photo picture' : '') + ' ' + d.colors.slice(1, 4).map(hueName).join(' ');
+    let ids = null, reply = '';
+    if (sample) { try { const j = await json(sample, 'The person has saved these wallpapers. Pick the ones matching their request. Reply with ONLY JSON {"reply":"one friendly sentence","ids":["id",...]} using ids from the list, at most 12.\nRequest: ' + text + '\n' + l.map(d => d.id + ' | ' + info(d)).join('\n')); if (Array.isArray(j.ids)) { ids = j.ids.filter(i => l.some(d => d.id === i)); reply = String(j.reply || ''); } } catch (e) {} }
+    if (!ids) { const ws = words(text); ids = l.map(d => [d, ws.reduce((n, w) => n + (info(d).toLowerCase().includes(w) ? 1 : 0), 0)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).map(x => x[0].id); reply = ids.length ? 'Found ' + ids.length + ' that match.' : "Nothing you've saved matches that."; }
+    if (!ids.length) return { reply: reply || "Nothing you've saved matches that." };
+    const wrap = document.createElement('div'); wrap.className = 'aic'; wrap.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px'; ids.map(i => l.find(d => d.id === i)).forEach(d => wrap.appendChild(mini(d, 84, 182)));
+    const go = document.createElement('button'); go.type = 'button'; go.className = 'pill accent sm'; go.textContent = 'Show these in Saved'; go.style.marginTop = '8px'; go.onclick = () => { window.SAVED_FILTER = ids; if (pg() === 'saved') initSaved(); else location.hash = '#saved'; }; const box = document.createElement('div'); box.append(wrap, go);
+    return { reply: reply || 'Found ' + ids.length + '.', node: box };
+  }
+  async function saverFind(text, sample) {
+    const live = STYLES.filter(s => s[3] && s[0] !== 'custom'), t = ' ' + text.toLowerCase() + ' ', hash = [...t].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7); let r = null;
+    if (sample) { try { const j = await json(sample, 'You pick screensavers for Pigment. Styles:\n' + live.map(x => x[0] + ': ' + x[1] + ' - ' + x[4]).join('\n') + '\nPalettes: ' + PALS.map(p => p[0]).join(', ') + '\nReply ONLY JSON {"reply":"one friendly sentence","styles":["key",...up to 6],"palette":"name or empty","every":seconds 5-300}. Request: ' + text); const st = (j.styles || []).filter(k => live.some(x => x[0] === k)).slice(0, 6), pl = PALS.find(p => p[0].toLowerCase() === String(j.palette || '').toLowerCase()); if (st.length) r = { reply: String(j.reply || ''), styles: st, pal: pl ? pl[0] : '', every: Math.max(5, Math.min(300, +j.every || 30)) }; } catch (e) {} }
+    if (!r) { const ss = score(ST, t).filter(x => x[1] > 0 && live.some(y => y[0] === x[0])).map(x => x[0]).slice(0, 6); while (ss.length < 4) { const k = live[(hash + ss.length * 7) % live.length][0]; if (!ss.includes(k)) ss.push(k); } const sp = score(PT, t)[0]; r = { reply: 'Here is a screensaver mix to match.', styles: ss, pal: sp[1] > 0 ? sp[0] : '', every: /\b(slow|calm|relax|gentle|chill)\w*\b/.test(t) ? 60 : /\b(fast|energetic|quick|lively|intense)\b/.test(t) ? 10 : 30 }; }
+    const pl = r.pal ? PALS.find(p => p[0] === r.pal) : null, wrap = document.createElement('div'); wrap.className = 'aic'; wrap.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px';
+    r.styles.forEach((k, i) => { const p2 = pl || PALS[(hash + i * 3) % PALS.length]; wrap.appendChild(mini({ style: k, colors: p2[1].slice(), seed: 11 + i, name: styleOf(k)[1], o: {} }, 120, 68)); });
+    const go = document.createElement('button'); go.type = 'button'; go.className = 'pill accent sm'; go.textContent = 'Use for my screensaver'; go.style.marginTop = '8px'; go.onclick = () => { LS.set('pg_saver', Object.assign({}, LS.get('pg_saver', {}), { styles: r.styles, pal: r.pal, every: r.every, vibes: [], mode: 'all' })); if (window.initSaver && pg() === 'saver') initSaver(); toast('Screensaver set: ' + r.styles.length + ' styles, changing every ' + r.every + 's'); };
+    const box = document.createElement('div'); box.append(wrap, go); return { reply: r.reply + ' (' + r.styles.length + ' styles' + (r.pal ? ', ' + r.pal + ' colours' : '') + ', changing every ' + r.every + ' seconds)', node: box };
+  }
+  async function pageAsk(P, text, sample) { if (P === 'saved') return savedFind(text, sample); if (P === 'saver') return saverFind(text, sample); return anAsk(text); }
   /* ----- send ----- */
   panel.querySelector('#aiForm').onsubmit = async e => {
     e.preventDefault(); const text = inp.value.trim(); if (!text || busy) return; inp.value = ''; chips.textContent = ''; busy = true; bubble('u', text); history.push({ who: 'u', text });
     const wait = bubble('a', ''); wait.classList.add('typing'); wait.innerHTML = '<i></i><i></i><i></i>';
-    let out; const sample = await getSample();
+    let out; const sample = await getSample(); { const P = pg(); if (PM[P] && P !== 'browse') { panel.querySelector('#aiMode').textContent = sample ? 'Powered by Claude' : modeText(); let r2; try { r2 = await pageAsk(P, text, sample); } catch (e) { r2 = { reply: 'Sorry, something went wrong. Try again?' }; } wait.remove(); busy = false; history.push({ who: 'a', text: r2.reply }); bubble('a', r2.reply); if (r2.node) msgs.appendChild(r2.node); scroll(); return; } }
     try { if (sample) { panel.querySelector('#aiMode').textContent = 'Powered by Claude'; out = await askClaude(sample, text); } else { panel.querySelector('#aiMode').textContent = 'Basic mode · matches your words to built-in styles'; out = basic(text); } }
     catch (err) { if (sample && err && (err.code === 'not_granted' || err.code === 'rate_limited')) { out = basic(text); out.reply = (err.code === 'rate_limited' ? 'Claude is busy, so ' : 'Without Claude access, ') + 'I used basic mode. ' + out.reply; } else { try { out = basic(text); out.reply = 'I could not reach Claude just now, so I used basic mode. ' + out.reply; } catch (e2) { out = null; } } }
     wait.remove(); busy = false;

@@ -1,3 +1,9 @@
+## 3.26.0 – Save animated photos, more motion, smarter assistant
+- Animated photos can be saved to your collection (pictures stay on this device).
+- New effects: stars, glow, mist, fireflies, sway, snow, rain, embers, petals, plus one-tap looks.
+- Describe the motion in words and the assistant sets it up.
+- The assistant now knows which page you are on: it finds wallpapers on Browse, builds screensavers on Screensaver, searches your Saved items, and sets the motion on Animate.
+
 ## 3.25.0 – Animate tab
 - New Animate tab: choose any picture and Pigment brings it to life with twinkling stars, a breathing glow, drifting mist, floating fireflies and optional water shimmer.
 - Download it as a seamless loop video, a live .html file or a still.
