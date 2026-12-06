@@ -1,3 +1,7 @@
+## 3.25.0 – Animate tab
+- New Animate tab: choose any picture and Pigment brings it to life with twinkling stars, a breathing glow, drifting mist, floating fireflies and optional water shimmer.
+- Download it as a seamless loop video, a live .html file or a still.
+
 ## 3.24.3 – Loop videos upload more reliably
 - Loop videos are now written fast-start (index first) and use a lighter bitrate, which fixes uploads to apps like Wallspace that rejected them.
 

@@ -58,7 +58,8 @@ const PHOTO_ENTRY = ['photo', 'Photo', drawPhoto, false, 'Your own picture, fitt
 /* vibes: browse by look and feel */
 const VIBES = [['Soft', 'grain silk marble paper aurora waves bubbles'], ['Retro', 'sungrid vinyl sunburst halftone'], ['Nature', 'dunes contours ripples fireflies aurora'], ['Tech', 'hexgrid constellation orbits metaballs bloom'], ['Craft', 'paper mosaic shapes bars'], ['Music', 'eq pulse vinyl wavebeat'], ['Scenes', 'weathersky campfire rainwindow moonphase leaves pixeldusk stormhills lake sea blossom fireworks warp aurora'], ['Designer', 'liquidmetal lavalamp tarot rosewindow liquid frosted grain silk'], ['Pills', 'pillrow pillwave pillfan pillnight'], ['Pigment', 'brandlogo brandtype branddrops'], ['Chroma', 'chromethorns']];
 const CUSTOM_ENTRY = ['custom', 'Custom', drawRecipe, true, 'A one-off composition invented by the assistant', 'Sorbet'];
-const styleOf = k => k === 'photo' ? PHOTO_ENTRY : k === 'custom' ? CUSTOM_ENTRY : STYLES.find(s => s[0] === k);
+const PHOTOLIVE_ENTRY = ['photolive', 'Animated photo', drawPhotoLive, true, 'Your own picture, gently alive', 'Sorbet'];
+const styleOf = k => k === 'photolive' ? PHOTOLIVE_ENTRY : k === 'photo' ? PHOTO_ENTRY : k === 'custom' ? CUSTOM_ENTRY : STYLES.find(s => s[0] === k);
 /* Calm strip along the top edge so a Mac menu bar stays readable on desktop wallpapers. */
 function menuBand(ctx, w, h, c) {
   /* extend the wallpaper's own top colour upward, so the menu bar area matches whatever is underneath */
