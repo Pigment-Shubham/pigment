@@ -325,8 +325,8 @@ function initHome() {
 
 /* ---------- studio ---------- */
 const ST = { style: 'grain', colors: PALS[0][1].slice(), seed: 21, o: { detail: 50, grain: 45 }, dev: 'phone', pal: 'Sorbet' };
-const stD = () => ({ style: ST.style, colors: ST.colors, seed: ST.seed, o: ST.o, name: (ST.pal || 'Custom') + ' ' + styleOf(ST.style)[1] });
-function loadStudio(d) { ST.style = d.style; ST.colors = d.colors.slice(); ST.seed = d.seed; ST.o = Object.assign({ detail: 50, grain: 45 }, d.o || {}); ST.seed = d.seed; ST.pal = (PALS.find(p => p[1].join() === d.colors.join()) || [null])[0]; if (ST.built) buildStudio(); }
+const stD = () => ({ style: ST.style, colors: ST.colors, seed: ST.seed, o: ST.o, recipe: ST.style === 'custom' ? ST.recipe : undefined, name: ST.style === 'custom' && ST.name ? ST.name : (ST.pal || 'Custom') + ' ' + styleOf(ST.style)[1] });
+function loadStudio(d) { ST.recipe = d.recipe; ST.name = d.name; ST.style = d.style; ST.colors = d.colors.slice(); ST.seed = d.seed; ST.o = Object.assign({ detail: 50, grain: 45 }, d.o || {}); ST.seed = d.seed; ST.pal = (PALS.find(p => p[1].join() === d.colors.join()) || [null])[0]; if (ST.built) buildStudio(); }
 function buildStudio() {
   ST.built = true;
   const sc = $('#stStyle'); sc.textContent = ''; STYLES.forEach(([k, l]) => { const b = document.createElement('button'); b.className = 'chip' + (ST.style === k ? ' on' : ''); b.textContent = l; b.onclick = () => { ST.style = k; buildStudio(); }; sc.appendChild(b); });
@@ -348,6 +348,7 @@ $('#stShuffle').onclick = () => { ST.seed = Math.floor(Math.random() * 9999) + 1
 $('#stSave').onclick = () => { if (ST.style === 'photo') { toast('Photo wallpapers are not saved to the collection. Download it instead.'); return; } saveDesign(stD()); };
 $('#stPhoto2').onchange = e => { const f = e.target.files && e.target.files[0]; if (!f) return; const im = new Image(); im.onload = () => { window.__photo = im; ST.style = 'photo'; try { ST.colors = paletteFromImage(im); } catch (x) {} ST.pal = null; ST.o.calm = ST.dev === 'phone'; buildStudio(); toast('Your photo is in. Use Calm clock area to keep the top clear.'); }; im.onerror = () => toast('Could not open that image.'); im.src = URL.createObjectURL(f); e.target.value = ''; };
 $('#stText').oninput = () => { ST.o.text = $('#stText').value; studioPaint(); }; $('#stFont').onchange = () => { ST.o.font = $('#stFont').value; studioPaint(); };
+{ const go = async () => { const t = $('#stDesign').value.trim(); if (!t) { toast('Describe the background first.'); return; } const nt = $('#stDesignNote'); nt.textContent = 'Designing…'; try { const d = await window.designFromWords(t); if (!d) throw 0; d.seed = Math.floor(Math.random() * 900) + 1; loadStudio(d); nt.textContent = 'Made "' + d.name + '". Press Design it again for a different take, or tweak it below.'; } catch (e) { nt.textContent = 'Could not design that. Try different words.'; } }; $('#stDesignGo').onclick = go; $('#stDesign').onkeydown = e => { if (e.key === 'Enter') go(); }; }
 $('#stWid').onclick = () => { ST.o.widgets = !ST.o.widgets; buildStudio(); };
 $('#stCalm').onclick = () => { ST.o.calm = !ST.o.calm; buildStudio(); };
 $('#stPair').onclick = () => downloadPair(stD(), ST.dev, $('#stSize').value);

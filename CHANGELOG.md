@@ -1,3 +1,8 @@
+## 3.27.0 – Design with words
+- New "Design with words" box in the Studio, and the assistant now invents proper designs: shooting stars, neon grid and retro sun, aurora, snow, bubbles, city skyline, light beams.
+- Fixed a freeze when the assistant matched certain words (like "city").
+- Remixing an invented design now keeps its layers and name.
+
 ## 3.26.0 – Save animated photos, more motion, smarter assistant
 - Animated photos can be saved to your collection (pictures stay on this device).
 - New effects: stars, glow, mist, fireflies, sway, snow, rain, embers, petals, plus one-tap looks.
