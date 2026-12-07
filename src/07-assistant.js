@@ -17,6 +17,7 @@
   const pg = () => location.hash.slice(1).split('&')[0] || 'home';
   const PM = {
     saver: ['Finds screensavers', "I can find screensavers for you. Describe the mood, colours or speed and I'll pick matching styles and set them up.", ['Calm ocean at night', 'Neon and fast', 'Soft pastel, slow changes', 'Something like northern lights'], 'e.g. calm blue night, changes slowly'],
+    studio: ['Designs it for you', "Describe a background and I'll build it right here in the Studio, then you can tweak it.", ['Neon background with shooting stars', 'Retro synthwave sunset with a grid', 'Cyberpunk city at night', 'Northern lights over snow'], 'e.g. neon background with shooting stars'],
     saved: ['Finds your saved items', "I can search what you've saved. Ask for a colour, a style or a name and I'll pull it up.", ['Show my blue ones', 'Anything with stars', 'My animated photos', 'Something calm'], 'e.g. my purple moon ones'],
     animate: ['Sets the motion', "Tell me how the picture should move and I'll switch the effects on for you.", ['Twinkling stars and mist', 'Falling snow, calm', 'Rain on the water', 'Fireflies and glow'], 'e.g. falling snow and twinkling stars'],
     browse: ['Finds wallpapers', "Describe what you're after and I'll find matching wallpapers from the whole collection, or make a new one.", ['Calm teal northern lights, live', 'Neon city night for my MacBook', 'Soft pastel, still, for iPhone', 'Invent something new for me'], 'e.g. calm teal northern lights, live']
@@ -143,7 +144,7 @@
     const go = document.createElement('button'); go.type = 'button'; go.className = 'pill accent sm'; go.textContent = 'Use for my screensaver'; go.style.marginTop = '8px'; go.onclick = () => { LS.set('pg_saver', Object.assign({}, LS.get('pg_saver', {}), { styles: r.styles, pal: r.pal, every: r.every, vibes: [], mode: 'all' })); if (window.initSaver && pg() === 'saver') initSaver(); toast('Screensaver set: ' + r.styles.length + ' styles, changing every ' + r.every + 's'); };
     const box = document.createElement('div'); box.append(wrap, go); return { reply: r.reply + ' (' + r.styles.length + ' styles' + (r.pal ? ', ' + r.pal + ' colours' : '') + ', changing every ' + r.every + ' seconds)', node: box };
   }
-  async function pageAsk(P, text, sample) { if (P === 'saved') return savedFind(text, sample); if (P === 'saver') return saverFind(text, sample); return anAsk(text); }
+  async function pageAsk(P, text, sample) { if (P === 'studio') { const d = await window.designFromWords(text); if (!d) return { reply: 'I could not design that. Try different words.' }; d.seed = Math.floor(Math.random() * 900) + 1; loadStudio(d); return { reply: 'Done. I built "' + d.name + '" in the Studio. Say what to change, or press Design it again for a different take.' }; } if (P === 'saved') return savedFind(text, sample); if (P === 'saver') return saverFind(text, sample); return anAsk(text); }
   window.designFromWords = async function (text) {
     const sample = await getSample(); let d = null;
     if (sample) { try { const o = await askClaude(sample, 'Design ONE original wallpaper for me using the custom style with a layered recipe. ' + text); const it = o.items.find(x => x.d.style === 'custom') || o.items[0]; d = it && it.d; } catch (e) {} }

@@ -1894,20 +1894,20 @@ function plPrep(im) {
 function drawPhotoLive(ctx, w, h, d, t, o) {
   ctx.fillStyle = d.colors[0]; ctx.fillRect(0, 0, w, h); const im = (d.photo && window.PHOTOS && window.PHOTOS[d.photo]) || window.__photo; if (!im || !im.width || im.complete === false) return;
   const fx = Object.assign({ stars: 1, glow: 1, mist: 1, fly: 1, sway: 1 }, o.fx || {}), P = plPrep(im), k = (o.detail == null ? 50 : o.detail) / 50, p = (t / 16) % 1, a = p * Math.PI * 2, s = Math.min(w, h);
-  const sc = Math.max(w / im.width, h / im.height) * (1.035 + .012 * Math.sin(a) * k * fx.sway), dw = im.width * sc, dh = im.height * sc, dx = (w - dw) / 2 + Math.sin(a) * w * .006 * k * fx.sway, dy = (h - dh) / 2 + Math.cos(a) * h * .004 * k * fx.sway;
+  const sc = Math.max(w / im.width, h / im.height) * (1.045 + .02 * Math.sin(a) * k * fx.sway), dw = im.width * sc, dh = im.height * sc, dx = (w - dw) / 2 + Math.sin(a) * w * .011 * k * fx.sway, dy = (h - dh) / 2 + Math.cos(a) * h * .007 * k * fx.sway;
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, dx, dy, dw, dh);
   if (o.water) { const wy = h * (o.horizon || .66), step = Math.max(2, Math.round(h / 400)); for (let y = wy; y < h; y += step) { const u = (y - wy) / (h - wy), off = (Math.sin(u * 38 - a * 2) * .6 + Math.sin(u * 17 + a) * .4) * w * .0045 * (.15 + u) * k, sy = (y - dy) / sc; ctx.drawImage(im, 0, sy, im.width, step / sc, dx + off, y, dw, step + 1); } }
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  if (fx.glow) { ctx.globalAlpha = Math.min(.5, (.2 + .1 * Math.sin(a * 2)) * k); ctx.drawImage(P.bloom, dx, dy, dw, dh); ctx.globalAlpha = 1; }
-  if (fx.stars) P.stars.forEach((st, i) => { const tw = Math.pow(.5 + .5 * Math.sin(a * (1 + i % 3) + i * 1.7), 2), x = dx + st[0] * dw, y = dy + st[1] * dh, r = s / 380 * (1 + st[2] * 1.5), al = Math.min(1, .8 * tw * k);
+  if (fx.glow) { ctx.globalAlpha = Math.min(.5, (.3 + .15 * Math.sin(a * 2)) * k); ctx.drawImage(P.bloom, dx, dy, dw, dh); ctx.globalAlpha = 1; }
+  if (fx.stars) P.stars.forEach((st, i) => { const tw = Math.pow(.5 + .5 * Math.sin(a * (1 + i % 3) + i * 1.7), 2), x = dx + st[0] * dw, y = dy + st[1] * dh, r = s / 300 * (1 + st[2] * 1.5), al = Math.min(1, 1.1 * tw * k);
     const g = ctx.createRadialGradient(x, y, 0, x, y, r * 3); g.addColorStop(0, rgba('#ffffff', al)); g.addColorStop(1, rgba('#ffffff', 0)); ctx.fillStyle = g; ctx.fillRect(x - r * 3, y - r * 3, r * 6, r * 6);
     if (i < 14) { ctx.strokeStyle = rgba('#ffffff', al * .6); ctx.lineWidth = Math.max(1, r * .22); ctx.beginPath(); ctx.moveTo(x - r * 5 * tw, y); ctx.lineTo(x + r * 5 * tw, y); ctx.moveTo(x, y - r * 5 * tw); ctx.lineTo(x, y + r * 5 * tw); ctx.stroke(); } });
   const tint = mix(P.avg, '#ffffff', .5);
-  if (fx.mist) for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) { const x = (((i + j * .37) / 5 + (j % 2 ? p : -p) + 2) % 1) * w * 1.4 - w * .2, y = h * (.5 + j * .17) + Math.sin(a + i + j) * h * .01, rr = w * .18, g = ctx.createRadialGradient(x, y, 0, x, y, rr); g.addColorStop(0, rgba(tint, .09 * k)); g.addColorStop(1, rgba(tint, 0)); ctx.fillStyle = g; ctx.save(); ctx.translate(x, y); ctx.scale(1, .32); ctx.translate(-x, -y); ctx.fillRect(x - rr, y - rr, rr * 2, rr * 2); ctx.restore(); }
-  const R = rng(d.seed + 5); if (fx.fly) for (let i = 0; i < 36; i++) { const bx = R(), by = R(), sp = 1 + Math.floor(R() * 2), ph = R() * 6.283, y = (((by - p * sp) % 1) + 1) % 1 * h, x = bx * w + Math.sin(a * 2 + ph) * w * .012, tw = .4 + .6 * Math.sin(a * 3 + ph) ** 2, r = s / 330 * (.6 + R()); const g = ctx.createRadialGradient(x, y, 0, x, y, r * 3); g.addColorStop(0, rgba(tint, .7 * tw * k)); g.addColorStop(1, rgba(tint, 0)); ctx.fillStyle = g; ctx.fillRect(x - r * 3, y - r * 3, r * 6, r * 6); }
-  if (o.fall && o.fall !== 'none') { const Q = rng(d.seed + 9), kind = o.fall, n = kind === 'rain' ? 140 : kind === 'snow' ? 110 : 60; for (let i = 0; i < n; i++) { const bx = Q(), by = Q(), sp = 1 + Math.floor(Q() * 3), ph = Q() * 6.283, sz = .5 + Q();
-      if (kind === 'rain') { const y = (((by + p * sp * 3) % 1) + 1) % 1 * (h * 1.2) - h * .1, x = bx * w * 1.2 - w * .1 + (y / h) * w * .04; ctx.strokeStyle = rgba(tint, .22 * Math.min(1.6, k)); ctx.lineWidth = Math.max(1, s / 900 * sz); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - s * .006, y + s * .045 * sz); ctx.stroke(); }
-      else if (kind === 'snow') { const y = (((by + p * sp) % 1) + 1) % 1 * h, x = bx * w + Math.sin(a * 2 + ph) * w * .02, r = s / 260 * sz; ctx.fillStyle = rgba('#ffffff', .75 * Math.min(1, k)); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+  if (fx.mist) for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) { const x = (((i + j * .37) / 5 + (j % 2 ? p : -p) + 2) % 1) * w * 1.4 - w * .2, y = h * (.5 + j * .17) + Math.sin(a + i + j) * h * .01, rr = w * .18, g = ctx.createRadialGradient(x, y, 0, x, y, rr); g.addColorStop(0, rgba(tint, .17 * Math.min(k, 1.6))); g.addColorStop(1, rgba(tint, 0)); ctx.fillStyle = g; ctx.save(); ctx.translate(x, y); ctx.scale(1, .32); ctx.translate(-x, -y); ctx.fillRect(x - rr, y - rr, rr * 2, rr * 2); ctx.restore(); }
+  const R = rng(d.seed + 5); if (fx.fly) for (let i = 0; i < 60; i++) { const bx = R(), by = R(), sp = 1 + Math.floor(R() * 2), ph = R() * 6.283, y = (((by - p * sp) % 1) + 1) % 1 * h, x = bx * w + Math.sin(a * 2 + ph) * w * .012, tw = .4 + .6 * Math.sin(a * 3 + ph) ** 2, r = s / 220 * (.6 + R()); const g = ctx.createRadialGradient(x, y, 0, x, y, r * 3); g.addColorStop(0, rgba(tint, .95 * tw * Math.min(k, 1.4))); g.addColorStop(1, rgba(tint, 0)); ctx.fillStyle = g; ctx.fillRect(x - r * 3, y - r * 3, r * 6, r * 6); }
+  if (o.fall && o.fall !== 'none') { const Q = rng(d.seed + 9), kind = o.fall, n = kind === 'rain' ? 220 : kind === 'snow' ? 180 : 90; for (let i = 0; i < n; i++) { const bx = Q(), by = Q(), sp = 1 + Math.floor(Q() * 3), ph = Q() * 6.283, sz = .5 + Q();
+      if (kind === 'rain') { const y = (((by + p * sp * 3) % 1) + 1) % 1 * (h * 1.2) - h * .1, x = bx * w * 1.2 - w * .1 + (y / h) * w * .04; ctx.strokeStyle = rgba(tint, .4 * Math.min(1.6, k)); ctx.lineWidth = Math.max(1.5, s / 600 * sz); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - s * .006, y + s * .045 * sz); ctx.stroke(); }
+      else if (kind === 'snow') { const y = (((by + p * sp) % 1) + 1) % 1 * h, x = bx * w + Math.sin(a * 2 + ph) * w * .02, r = s / 220 * sz; ctx.fillStyle = rgba('#ffffff', .9 * Math.min(1, k)); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
       else if (kind === 'embers') { const y = h - (((by + p * sp) % 1) + 1) % 1 * h, x = bx * w + Math.sin(a * 3 + ph) * w * .02, r = s / 240 * sz, g = ctx.createRadialGradient(x, y, 0, x, y, r * 3); g.addColorStop(0, rgba('#ffb060', .9 * Math.min(1, k))); g.addColorStop(1, rgba('#ff5a20', 0)); ctx.fillStyle = g; ctx.fillRect(x - r * 3, y - r * 3, r * 6, r * 6); }
       else { const y = (((by + p * sp) % 1) + 1) % 1 * h, x = bx * w + Math.sin(a * 2 + ph) * w * .04, r = s / 120 * sz; ctx.save(); ctx.translate(x, y); ctx.rotate(a * sp + ph); ctx.fillStyle = rgba('#ffc2d4', .7 * Math.min(1, k)); ctx.beginPath(); ctx.ellipse(0, 0, r, r * .5, 0, 0, 7); ctx.fill(); ctx.restore(); } } }
   ctx.restore();
@@ -2973,7 +2973,7 @@ async function anSave() {
 function anLoad(d) { if (!AN) AN = anFresh(); AN.name = d.name; AN.colors = d.colors.slice(); const o = d.o || {}; AN.detail = o.detail == null ? 50 : o.detail; AN.speed = Math.round((o.speed || 1) * 100); AN.water = !!o.water; AN.horizon = Math.round((o.horizon || .66) * 100); AN.fx = Object.assign({ stars: 1, glow: 1, mist: 1, fly: 1, sway: 1 }, o.fx || {}); AN.fall = o.fall || 'none'; AN.dev = 'desk'; AN.saved = false; const im = window.PHOTOS && window.PHOTOS[d.photo]; if (im) { AN.img = im; window.__photo = im; } location.hash = '#animate'; if (!$('#p-animate').hidden) initAnimate(); }
 /* ----- describe it: Claude when available, plain keywords otherwise ----- */
 function anKeywords(text) {
-  const t = ' ' + text.toLowerCase() + ' ', has = re => re.test(t), fx = { stars: 0, glow: 0, mist: 0, fly: 0, sway: 1 }, c = { fx, fall: 'none', detail: 55, speed: 100, water: false };
+  const t = ' ' + text.toLowerCase() + ' ', has = re => re.test(t), fx = { stars: 0, glow: 0, mist: 0, fly: 0, sway: 1 }, c = { fx, fall: 'none', detail: 75, speed: 100, water: false };
   if (has(/star|night|sky|galaxy|space|twinkl|sparkl/)) fx.stars = 1; if (has(/glow|moon|sun|light|neon|bright|shin/)) fx.glow = 1; if (has(/mist|fog|cloud|haze|steam|smoke|dream/)) fx.mist = 1; if (has(/firefl|magic|fairy|dust|pollen|float/)) fx.fly = 1;
   if (has(/snow|winter|flake/)) c.fall = 'snow'; else if (has(/rain|storm|drizzle|wet/)) c.fall = 'rain'; else if (has(/ember|fire|lava|campfire|ash/)) c.fall = 'embers'; else if (has(/petal|blossom|sakura|cherry|flower/)) c.fall = 'petals';
   if (has(/water|sea|ocean|lake|river|waves?|reflection|pond/)) c.water = true;
@@ -2989,7 +2989,7 @@ async function anAsk(text) {
     const m = /\{[\s\S]*\}/.exec(r && r.text || ''), j = m && JSON.parse(m[0]); if (j) { cfg = { fx: { stars: +!!j.stars, glow: +!!j.glow, mist: +!!j.mist, fly: +!!j.fireflies, sway: +(j.sway !== false) }, fall: ['snow', 'rain', 'embers', 'petals'].includes(j.weather) ? j.weather : 'none', water: !!j.water, detail: Math.max(0, Math.min(100, +j.strength || 55)), speed: Math.max(25, Math.min(200, +j.speed || 100)), reply: String(j.reply || '') }; via = 'claude'; }
   } catch (e) {} }
   if (!cfg) cfg = anKeywords(text);
-  AN.fx = Object.assign({ stars: 0, glow: 0, mist: 0, fly: 0, sway: 1 }, cfg.fx); AN.fall = cfg.fall; AN.water = !!cfg.water; AN.detail = cfg.detail; AN.speed = cfg.speed; AN.saved = false;
+  AN.fx = Object.assign({ stars: 0, glow: 0, mist: 0, fly: 0, sway: 1 }, cfg.fx); AN.fall = cfg.fall; AN.water = !!cfg.water; AN.detail = Math.max(70, cfg.detail); AN.speed = cfg.speed; AN.saved = false;
   if (!$('#p-animate').hidden && AN.syncUI) AN.syncUI();
   const on = AN_FX.filter(([k]) => AN.fx[k]).map(([, l]) => l.toLowerCase()).concat(AN.fall !== 'none' ? [AN.fall] : [], AN.water ? ['water shimmer'] : []);
   return { reply: (cfg.reply || 'Done.') + ' Now on: ' + (on.join(', ') || 'nothing') + '.' + (AN.img ? '' : ' Choose a picture to see it.'), via };
@@ -3052,7 +3052,7 @@ function anBuild() {
 if (location.hash.slice(1) === 'animate') initAnimate();
 
 /* ---------- local profile (name + picture), version check ---------- */
-const APP_VERSION = '3.27.0';
+const APP_VERSION = '3.27.1';
 (function () {
   const btn = $('#authBtn'), av = $('#authView'), box = $('#authActs');
   let P = LS.get('pg_profile', null);
@@ -3163,6 +3163,7 @@ setTimeout(() => {
   const pg = () => location.hash.slice(1).split('&')[0] || 'home';
   const PM = {
     saver: ['Finds screensavers', "I can find screensavers for you. Describe the mood, colours or speed and I'll pick matching styles and set them up.", ['Calm ocean at night', 'Neon and fast', 'Soft pastel, slow changes', 'Something like northern lights'], 'e.g. calm blue night, changes slowly'],
+    studio: ['Designs it for you', "Describe a background and I'll build it right here in the Studio, then you can tweak it.", ['Neon background with shooting stars', 'Retro synthwave sunset with a grid', 'Cyberpunk city at night', 'Northern lights over snow'], 'e.g. neon background with shooting stars'],
     saved: ['Finds your saved items', "I can search what you've saved. Ask for a colour, a style or a name and I'll pull it up.", ['Show my blue ones', 'Anything with stars', 'My animated photos', 'Something calm'], 'e.g. my purple moon ones'],
     animate: ['Sets the motion', "Tell me how the picture should move and I'll switch the effects on for you.", ['Twinkling stars and mist', 'Falling snow, calm', 'Rain on the water', 'Fireflies and glow'], 'e.g. falling snow and twinkling stars'],
     browse: ['Finds wallpapers', "Describe what you're after and I'll find matching wallpapers from the whole collection, or make a new one.", ['Calm teal northern lights, live', 'Neon city night for my MacBook', 'Soft pastel, still, for iPhone', 'Invent something new for me'], 'e.g. calm teal northern lights, live']
@@ -3289,7 +3290,7 @@ setTimeout(() => {
     const go = document.createElement('button'); go.type = 'button'; go.className = 'pill accent sm'; go.textContent = 'Use for my screensaver'; go.style.marginTop = '8px'; go.onclick = () => { LS.set('pg_saver', Object.assign({}, LS.get('pg_saver', {}), { styles: r.styles, pal: r.pal, every: r.every, vibes: [], mode: 'all' })); if (window.initSaver && pg() === 'saver') initSaver(); toast('Screensaver set: ' + r.styles.length + ' styles, changing every ' + r.every + 's'); };
     const box = document.createElement('div'); box.append(wrap, go); return { reply: r.reply + ' (' + r.styles.length + ' styles' + (r.pal ? ', ' + r.pal + ' colours' : '') + ', changing every ' + r.every + ' seconds)', node: box };
   }
-  async function pageAsk(P, text, sample) { if (P === 'saved') return savedFind(text, sample); if (P === 'saver') return saverFind(text, sample); return anAsk(text); }
+  async function pageAsk(P, text, sample) { if (P === 'studio') { const d = await window.designFromWords(text); if (!d) return { reply: 'I could not design that. Try different words.' }; d.seed = Math.floor(Math.random() * 900) + 1; loadStudio(d); return { reply: 'Done. I built "' + d.name + '" in the Studio. Say what to change, or press Design it again for a different take.' }; } if (P === 'saved') return savedFind(text, sample); if (P === 'saver') return saverFind(text, sample); return anAsk(text); }
   window.designFromWords = async function (text) {
     const sample = await getSample(); let d = null;
     if (sample) { try { const o = await askClaude(sample, 'Design ONE original wallpaper for me using the custom style with a layered recipe. ' + text); const it = o.items.find(x => x.d.style === 'custom') || o.items[0]; d = it && it.d; } catch (e) {} }

@@ -30,7 +30,7 @@ async function anSave() {
 function anLoad(d) { if (!AN) AN = anFresh(); AN.name = d.name; AN.colors = d.colors.slice(); const o = d.o || {}; AN.detail = o.detail == null ? 50 : o.detail; AN.speed = Math.round((o.speed || 1) * 100); AN.water = !!o.water; AN.horizon = Math.round((o.horizon || .66) * 100); AN.fx = Object.assign({ stars: 1, glow: 1, mist: 1, fly: 1, sway: 1 }, o.fx || {}); AN.fall = o.fall || 'none'; AN.dev = 'desk'; AN.saved = false; const im = window.PHOTOS && window.PHOTOS[d.photo]; if (im) { AN.img = im; window.__photo = im; } location.hash = '#animate'; if (!$('#p-animate').hidden) initAnimate(); }
 /* ----- describe it: Claude when available, plain keywords otherwise ----- */
 function anKeywords(text) {
-  const t = ' ' + text.toLowerCase() + ' ', has = re => re.test(t), fx = { stars: 0, glow: 0, mist: 0, fly: 0, sway: 1 }, c = { fx, fall: 'none', detail: 55, speed: 100, water: false };
+  const t = ' ' + text.toLowerCase() + ' ', has = re => re.test(t), fx = { stars: 0, glow: 0, mist: 0, fly: 0, sway: 1 }, c = { fx, fall: 'none', detail: 75, speed: 100, water: false };
   if (has(/star|night|sky|galaxy|space|twinkl|sparkl/)) fx.stars = 1; if (has(/glow|moon|sun|light|neon|bright|shin/)) fx.glow = 1; if (has(/mist|fog|cloud|haze|steam|smoke|dream/)) fx.mist = 1; if (has(/firefl|magic|fairy|dust|pollen|float/)) fx.fly = 1;
   if (has(/snow|winter|flake/)) c.fall = 'snow'; else if (has(/rain|storm|drizzle|wet/)) c.fall = 'rain'; else if (has(/ember|fire|lava|campfire|ash/)) c.fall = 'embers'; else if (has(/petal|blossom|sakura|cherry|flower/)) c.fall = 'petals';
   if (has(/water|sea|ocean|lake|river|waves?|reflection|pond/)) c.water = true;
@@ -46,7 +46,7 @@ async function anAsk(text) {
     const m = /\{[\s\S]*\}/.exec(r && r.text || ''), j = m && JSON.parse(m[0]); if (j) { cfg = { fx: { stars: +!!j.stars, glow: +!!j.glow, mist: +!!j.mist, fly: +!!j.fireflies, sway: +(j.sway !== false) }, fall: ['snow', 'rain', 'embers', 'petals'].includes(j.weather) ? j.weather : 'none', water: !!j.water, detail: Math.max(0, Math.min(100, +j.strength || 55)), speed: Math.max(25, Math.min(200, +j.speed || 100)), reply: String(j.reply || '') }; via = 'claude'; }
   } catch (e) {} }
   if (!cfg) cfg = anKeywords(text);
-  AN.fx = Object.assign({ stars: 0, glow: 0, mist: 0, fly: 0, sway: 1 }, cfg.fx); AN.fall = cfg.fall; AN.water = !!cfg.water; AN.detail = cfg.detail; AN.speed = cfg.speed; AN.saved = false;
+  AN.fx = Object.assign({ stars: 0, glow: 0, mist: 0, fly: 0, sway: 1 }, cfg.fx); AN.fall = cfg.fall; AN.water = !!cfg.water; AN.detail = Math.max(70, cfg.detail); AN.speed = cfg.speed; AN.saved = false;
   if (!$('#p-animate').hidden && AN.syncUI) AN.syncUI();
   const on = AN_FX.filter(([k]) => AN.fx[k]).map(([, l]) => l.toLowerCase()).concat(AN.fall !== 'none' ? [AN.fall] : [], AN.water ? ['water shimmer'] : []);
   return { reply: (cfg.reply || 'Done.') + ' Now on: ' + (on.join(', ') || 'nothing') + '.' + (AN.img ? '' : ' Choose a picture to see it.'), via };

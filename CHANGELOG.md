@@ -1,3 +1,7 @@
+## 3.27.1 – Bigger, clearer changes when you type
+- On the Studio page the assistant now builds your description straight into the Studio.
+- Animate effects are much more visible (snow, rain, stars, mist, fireflies, sway), and typing a description turns them up.
+
 ## 3.27.0 – Design with words
 - New "Design with words" box in the Studio, and the assistant now invents proper designs: shooting stars, neon grid and retro sun, aurora, snow, bubbles, city skyline, light beams.
 - Fixed a freeze when the assistant matched certain words (like "city").
