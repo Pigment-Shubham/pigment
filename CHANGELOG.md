@@ -1,3 +1,6 @@
+## 3.28.0 – Get the apps
+- Home page now links to the apps that play live wallpapers: Wallspace for Mac and WinDynamicDesktop for Windows. Your own computer is highlighted.
+
 ## 3.27.1 – Bigger, clearer changes when you type
 - On the Studio page the assistant now builds your description straight into the Studio.
 - Animate effects are much more visible (snow, rain, stars, mist, fireflies, sway), and typing a description turns them up.

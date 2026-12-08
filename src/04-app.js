@@ -370,3 +370,5 @@ function route() {
 }
 window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
 updSaved(); route();
+
+try { const os = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? 'mac' : /Win/.test(navigator.platform || navigator.userAgent) ? 'win' : ''; const c = document.querySelector('.appc[data-os="' + os + '"]'); if (c) c.classList.add('me'); } catch (e) {}
