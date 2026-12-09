@@ -1895,17 +1895,19 @@ function plPrep(im) {
   stars.sort((p, q) => q[2] - p[2]); stars.length = Math.min(stars.length, 150);
   const bw = 64, bh = Math.max(16, Math.round(64 * im.height / im.width)), bc = makeCanvas(bw, bh), bx = bc.getContext('2d'); bx.drawImage(im, 0, 0, bw, bh);
   const bd = bx.getImageData(0, 0, bw, bh), q = bd.data; for (let i = 0; i < bw * bh; i++) { const v = (.2126 * q[i * 4] + .7152 * q[i * 4 + 1] + .0722 * q[i * 4 + 2]) / 255, k = Math.max(0, (v - .5) / .5); q[i * 4] *= k; q[i * 4 + 1] *= k; q[i * 4 + 2] *= k; } bx.putImageData(bd, 0, 0);
-  return im.__pl = { stars, bloom: bc, avg: r2h(r / n, g / n, b / n) };
+  let cx = 0, cy = 0, cw = 0; for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) { const v = Math.pow(L[y * W + xx], 4); cx += xx * v; cy += y * v; cw += v; }
+  return im.__pl = { stars, bloom: bc, avg: r2h(r / n, g / n, b / n), cx: cw ? cx / cw / W : .5, cy: cw ? cy / cw / H : .5 };
 }
 function drawPhotoLive(ctx, w, h, d, t, o) {
   ctx.fillStyle = d.colors[0]; ctx.fillRect(0, 0, w, h); const im = (d.photo && window.PHOTOS && window.PHOTOS[d.photo]) || window.__photo; if (!im || !im.width || im.complete === false) return;
   const fx = Object.assign({ stars: 1, glow: 1, mist: 1, fly: 1, sway: 1 }, o.fx || {}), P = plPrep(im), k = (o.detail == null ? 50 : o.detail) / 50, p = (t / 16) % 1, a = p * Math.PI * 2, s = Math.min(w, h);
-  const sc = Math.max(w / im.width, h / im.height) * (1.045 + .02 * Math.sin(a) * k * fx.sway), dw = im.width * sc, dh = im.height * sc, dx = (w - dw) / 2 + Math.sin(a) * w * .011 * k * fx.sway, dy = (h - dh) / 2 + Math.cos(a) * h * .007 * k * fx.sway;
-  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, dx, dy, dw, dh);
-  if (o.water) { const wy = h * (o.horizon || .66), step = Math.max(2, Math.round(h / 400)); for (let y = wy; y < h; y += step) { const u = (y - wy) / (h - wy), off = (Math.sin(u * 38 - a * 2) * .6 + Math.sin(u * 17 + a) * .4) * w * .0045 * (.15 + u) * k, sy = (y - dy) / sc; ctx.drawImage(im, 0, sy, im.width, step / sc, dx + off, y, dw, step + 1); } }
+  const tr = o.trim || [0, 0, 0, 0], sx = tr[2] * im.width, sy = tr[0] * im.height, sw = Math.max(8, im.width * (1 - tr[2] - tr[3])), sh = Math.max(8, im.height * (1 - tr[0] - tr[1])), foc = o.focus || [.5, .5];
+  const sc = Math.max(w / sw, h / sh) * (1.045 + .02 * Math.sin(a) * k * fx.sway), dw = sw * sc, dh = sh * sc, dx = (w - dw) * foc[0] + Math.sin(a) * w * .011 * k * fx.sway, dy = (h - dh) * foc[1] + Math.cos(a) * h * .007 * k * fx.sway;
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, sx, sy, sw, sh, dx, dy, dw, dh);
+  if (o.water) { const wy = h * (o.horizon || .66), step = Math.max(2, Math.round(h / 400)); for (let y = wy; y < h; y += step) { const u = (y - wy) / (h - wy), off = (Math.sin(u * 38 - a * 2) * .6 + Math.sin(u * 17 + a) * .4) * w * .0045 * (.15 + u) * k; ctx.drawImage(im, sx, sy + (y - dy) / sc, sw, step / sc, dx + off, y, dw, step + 1); } }
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  if (fx.glow) { ctx.globalAlpha = Math.min(.5, (.3 + .15 * Math.sin(a * 2)) * k); ctx.drawImage(P.bloom, dx, dy, dw, dh); ctx.globalAlpha = 1; }
-  if (fx.stars) P.stars.forEach((st, i) => { const tw = Math.pow(.5 + .5 * Math.sin(a * (1 + i % 3) + i * 1.7), 2), x = dx + st[0] * dw, y = dy + st[1] * dh, r = s / 300 * (1 + st[2] * 1.5), al = Math.min(1, 1.1 * tw * k);
+  if (fx.glow) { ctx.globalAlpha = Math.min(.5, (.3 + .15 * Math.sin(a * 2)) * k); ctx.drawImage(P.bloom, tr[2] * P.bloom.width, tr[0] * P.bloom.height, P.bloom.width * (1 - tr[2] - tr[3]), P.bloom.height * (1 - tr[0] - tr[1]), dx, dy, dw, dh); ctx.globalAlpha = 1; }
+  if (fx.stars) P.stars.forEach((st, i) => { const u0 = (st[0] - tr[2]) / (1 - tr[2] - tr[3]), v0 = (st[1] - tr[0]) / (1 - tr[0] - tr[1]); if (u0 < 0 || u0 > 1 || v0 < 0 || v0 > 1) return; const tw = Math.pow(.5 + .5 * Math.sin(a * (1 + i % 3) + i * 1.7), 2), x = dx + u0 * dw, y = dy + v0 * dh, r = s / 300 * (1 + st[2] * 1.5), al = Math.min(1, 1.1 * tw * k);
     const g = ctx.createRadialGradient(x, y, 0, x, y, r * 3); g.addColorStop(0, rgba('#ffffff', al)); g.addColorStop(1, rgba('#ffffff', 0)); ctx.fillStyle = g; ctx.fillRect(x - r * 3, y - r * 3, r * 6, r * 6);
     if (i < 14) { ctx.strokeStyle = rgba('#ffffff', al * .6); ctx.lineWidth = Math.max(1, r * .22); ctx.beginPath(); ctx.moveTo(x - r * 5 * tw, y); ctx.lineTo(x + r * 5 * tw, y); ctx.moveTo(x, y - r * 5 * tw); ctx.lineTo(x, y + r * 5 * tw); ctx.stroke(); } });
   const tint = mix(P.avg, '#ffffff', .5);
@@ -1917,6 +1919,17 @@ function drawPhotoLive(ctx, w, h, d, t, o) {
       else if (kind === 'embers') { const y = h - (((by + p * sp) % 1) + 1) % 1 * h, x = bx * w + Math.sin(a * 3 + ph) * w * .02, r = s / 240 * sz, g = ctx.createRadialGradient(x, y, 0, x, y, r * 3); g.addColorStop(0, rgba('#ffb060', .9 * Math.min(1, k))); g.addColorStop(1, rgba('#ff5a20', 0)); ctx.fillStyle = g; ctx.fillRect(x - r * 3, y - r * 3, r * 6, r * 6); }
       else { const y = (((by + p * sp) % 1) + 1) % 1 * h, x = bx * w + Math.sin(a * 2 + ph) * w * .04, r = s / 120 * sz; ctx.save(); ctx.translate(x, y); ctx.rotate(a * sp + ph); ctx.fillStyle = rgba('#ffc2d4', .7 * Math.min(1, k)); ctx.beginPath(); ctx.ellipse(0, 0, r, r * .5, 0, 0, 7); ctx.fill(); ctx.restore(); } } }
   ctx.restore();
+}
+/* find a screenshot's menu bar and dock, and where the picture's bright subject sits */
+function plDetect(im) {
+  const W = 360, H = Math.max(60, Math.round(360 * im.height / im.width)), c = makeCanvas(W, H), x = c.getContext('2d'); x.drawImage(im, 0, 0, W, H); const px = x.getImageData(0, 0, W, H).data, L = new Float32Array(W * H);
+  for (let i = 0; i < W * H; i++) L[i] = (.2126 * px[i * 4] + .7152 * px[i * 4 + 1] + .0722 * px[i * 4 + 2]) / 255;
+  const E = new Float32Array(H); for (let y = 0; y < H; y++) { let e = 0; for (let xx = 1; xx < W; xx++) e += Math.abs(L[y * W + xx] - L[y * W + xx - 1]); E[y] = e / W; }
+  const mid = Array.from(E.slice(Math.round(H * .12), Math.round(H * .5))).sort((p, q) => p - q), M = mid[Math.floor(mid.length / 2)] || 0, thr = Math.max(M * 2.4, .012);
+  let top = 0; for (let y = 0; y < H * .07; y++) if (E[y] > thr) top = y + 1;
+  let bottom = 0; if (im.width / im.height > 1.2) for (let y = Math.round(H * .82); y < H * .985; y++) { let run = 0; for (let j = 0; j < 6 && y + j < H; j++) if (E[y + j] > thr) run++; if (run >= 4) { bottom = (H - y) / H + .014; break; } }
+  const t = top ? Math.max(top / H + .006, .024) : 0;
+  const P = plPrep(im); return { trim: [t, bottom, 0, 0], focus: [Math.min(1, Math.max(0, .3 + P.cx * .4)), Math.min(1, Math.max(0, .3 + P.cy * .4))] };
 }
 
 const STYLES = [
@@ -2131,9 +2144,11 @@ function mp4Mux(S, desc, W, H, fps) {
   const moov = mkMoov(ftyp.length + mkMoov(0).length + 8); /* moov first (fast-start) so uploaders and players can read it straight away */
   return new Blob([ftyp, moov, mdat], { type: 'video/mp4' });
 }
+const loopQ = () => { try { return localStorage.getItem('pg_loopq') || 'compat'; } catch (e) { return 'compat'; } };
+function loopQSel() { const sel = document.createElement('select'); sel.className = 'pill line sm'; sel.title = 'Loop video size'; sel.setAttribute('aria-label', 'Loop video size'); [['compat', 'Wallspace-ready 1080p'], ['1440', 'Sharp 1440p'], ['4k', 'Ultra 4K']].forEach(([v, l]) => { const o = document.createElement('option'); o.value = v; o.textContent = l; sel.appendChild(o); }); sel.value = loopQ(); sel.onchange = () => { try { localStorage.setItem('pg_loopq', sel.value); } catch (e) {} document.querySelectorAll('select[aria-label="Loop video size"]').forEach(x => x.value = sel.value); }; return sel; }
 async function recordLoop(d, dev) {
-  if (recording) return; const [W, H] = dev === 'phone' ? [1080, 2340] : [3840, 2160], mo = { menubar: dev !== 'phone' }, FPS = 30, LEN = LOOP / clamp((d.o && d.o.speed) || 1, .25, 2), N = Math.round(LEN * FPS);
-  let cfg = null; if (window.VideoEncoder && window.VideoFrame) { for (const codec of ['avc1.640033', 'avc1.4d0033']) { try { const c = { codec, width: W, height: H, bitrate: dev === 'phone' ? 8e6 : 16e6, framerate: FPS, avc: { format: 'avc' } }; if ((await VideoEncoder.isConfigSupported(c)).supported) { cfg = c; break; } } catch (e) {} } }
+  if (recording) return; const q = loopQ(), [W, H] = dev === 'phone' ? [1080, 2340] : q === '4k' ? [3840, 2160] : q === '1440' ? [2560, 1440] : [1920, 1080], mo = { menubar: dev !== 'phone' }, FPS = 30, LEN = LOOP / clamp((d.o && d.o.speed) || 1, .25, 2), N = Math.round(LEN * FPS);
+  let cfg = null; if (window.VideoEncoder && window.VideoFrame) { for (const codec of (W * H > 8e6 || H > 2000 || q !== 'compat' ? ['avc1.640033', 'avc1.4d0033', 'avc1.640032'] : ['avc1.64002A', 'avc1.4d002A', 'avc1.640032'])) { try { const c = { codec, width: W, height: H, bitrate: dev === 'phone' ? 8e6 : q === '4k' ? 16e6 : q === '1440' ? 10e6 : 8e6, framerate: FPS, avc: { format: 'avc' } }; if ((await VideoEncoder.isConfigSupported(c)).supported) { cfg = c; break; } } catch (e) {} } }
   if (!cfg) return recordLoopLegacy(d, dev);
   recording = true; const c = makeCanvas(W, H), ctx = c.getContext('2d'), S = []; let desc = null, fail = null;
   try {
@@ -2167,7 +2182,7 @@ function liveBox(getD, getDev) {
   const a = document.createElement('div'); a.className = 'acts';
   const f = document.createElement('button'); f.className = 'pill sm'; f.textContent = 'Live file (.html)'; f.onclick = () => saveBlob(new Blob([liveHTML(getD())], { type: 'text/html' }), slug(getD().name) + '-live.html');
   if (!TOUCH) a.appendChild(f);
-  if (styleOf(d.style)[3]) { const v = document.createElement('button'); v.className = 'pill line sm'; v.textContent = TOUCH ? 'Save loop video' : 'Seamless loop video'; v.onclick = () => recordLoop(getD(), getDev()); a.appendChild(v); }
+  if (styleOf(d.style)[3]) { const v = document.createElement('button'); v.className = 'pill line sm'; v.textContent = TOUCH ? 'Save loop video' : 'Seamless loop video'; v.onclick = () => recordLoop(getD(), getDev()); a.appendChild(v); if (!TOUCH) a.appendChild(loopQSel()); }
   box.append(b, p, a); return box;
 }
 function setAccent(d) { const c = d.colors.slice(1).sort((a, b) => Math.abs(lum(a) - .5) - Math.abs(lum(b) - .5))[0]; document.documentElement.style.setProperty('--accent', c); }
@@ -2961,8 +2976,8 @@ const AN_PRESETS = [
   ['Fireflies', { fx: { stars: 0, glow: 1, mist: 0, fly: 1, sway: 1 }, fall: 'none', detail: 70, speed: 90 }],
   ['Embers', { fx: { stars: 0, glow: 1, mist: 0, fly: 0, sway: 1 }, fall: 'embers', detail: 65, speed: 90 }],
   ['Calm', { fx: { stars: 1, glow: 1, mist: 0, fly: 0, sway: 0 }, fall: 'none', detail: 30, speed: 60 }]];
-function anFresh() { return { img: null, name: 'Animated photo', colors: PALS[0][1].slice(), dev: 'desk', detail: 50, speed: 100, water: false, horizon: 66, calm: false, size: null, fx: { stars: 1, glow: 1, mist: 1, fly: 1, sway: 1 }, fall: 'none', size0: null, saved: false }; }
-function anD() { return { id: 'animate', style: 'photolive', name: AN.name, colors: AN.colors, seed: 7, o: { detail: AN.detail, speed: AN.speed / 100, water: AN.water, horizon: AN.horizon / 100, fx: Object.assign({}, AN.fx), fall: AN.fall, calm: AN.dev === 'phone' && AN.calm } }; }
+function anFresh() { return { img: null, name: 'Animated photo', colors: PALS[0][1].slice(), dev: 'desk', detail: 50, speed: 100, water: false, horizon: 66, calm: false, size: null, fx: { stars: 1, glow: 1, mist: 1, fly: 1, sway: 1 }, fall: 'none', size0: null, saved: false, trim: [0, 0, 0, 0], focus: [.5, .5] }; }
+function anD() { return { id: 'animate', style: 'photolive', name: AN.name, colors: AN.colors, seed: 7, o: { detail: AN.detail, speed: AN.speed / 100, water: AN.water, horizon: AN.horizon / 100, fx: Object.assign({}, AN.fx), fall: AN.fall, trim: AN.trim.slice(), focus: AN.focus.slice(), calm: AN.dev === 'phone' && AN.calm } }; }
 /* ----- picture storage for saved items (IndexedDB, stays on this device) ----- */
 function phDB() { return new Promise((res, rej) => { const r = indexedDB.open('pigment-photos', 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
 async function phPut(id, blob) { const db = await phDB(); return new Promise((res, rej) => { const t = db.transaction('p', 'readwrite'); t.objectStore('p').put(blob, id); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); }
@@ -2978,7 +2993,7 @@ async function anSave() {
     AN.saved = true; anSync(); toast('Saved! Find it under Saved in the menu.');
   } catch (e) { toast('Could not save that picture on this device.'); }
 }
-function anLoad(d) { if (!AN) AN = anFresh(); AN.name = d.name; AN.colors = d.colors.slice(); const o = d.o || {}; AN.detail = o.detail == null ? 50 : o.detail; AN.speed = Math.round((o.speed || 1) * 100); AN.water = !!o.water; AN.horizon = Math.round((o.horizon || .66) * 100); AN.fx = Object.assign({ stars: 1, glow: 1, mist: 1, fly: 1, sway: 1 }, o.fx || {}); AN.fall = o.fall || 'none'; AN.dev = 'desk'; AN.saved = false; const im = window.PHOTOS && window.PHOTOS[d.photo]; if (im) { AN.img = im; window.__photo = im; } location.hash = '#animate'; if (!$('#p-animate').hidden) initAnimate(); }
+function anLoad(d) { if (!AN) AN = anFresh(); AN.name = d.name; AN.colors = d.colors.slice(); const o = d.o || {}; AN.detail = o.detail == null ? 50 : o.detail; AN.speed = Math.round((o.speed || 1) * 100); AN.water = !!o.water; AN.horizon = Math.round((o.horizon || .66) * 100); AN.fx = Object.assign({ stars: 1, glow: 1, mist: 1, fly: 1, sway: 1 }, o.fx || {}); AN.fall = o.fall || 'none'; AN.trim = (o.trim || [0, 0, 0, 0]).slice(); AN.focus = (o.focus || [.5, .5]).slice(); AN.dev = 'desk'; AN.saved = false; const im = window.PHOTOS && window.PHOTOS[d.photo]; if (im) { AN.img = im; window.__photo = im; } location.hash = '#animate'; if (!$('#p-animate').hidden) initAnimate(); }
 /* ----- describe it: Claude when available, plain keywords otherwise ----- */
 function anKeywords(text) {
   const t = ' ' + text.toLowerCase() + ' ', has = re => re.test(t), fx = { stars: 0, glow: 0, mist: 0, fly: 0, sway: 1 }, c = { fx, fall: 'none', detail: 75, speed: 100, water: false };
@@ -3008,8 +3023,9 @@ function initAnimate() {
   if (!root.dataset.built) {
     root.innerHTML = '<div class="head"><div><div class="kick">Animate</div><h2 class="h2" style="margin-top:8px">Bring your picture to life</h2></div></div>' +
       '<div class="studio"><div class="panel">' +
-      '<div><h4>Your picture</h4><p class="muted" style="margin:0 0 10px">Pick any wallpaper you love. Use a clean image with no menu bar or dock in it.</p><label class="pill accent" style="cursor:pointer;display:inline-flex" id="anPick">Choose a picture<input id="anFile" type="file" accept="image/*" hidden></label></div>' +
+      '<div><h4>Your picture</h4><p class="muted" style="margin:0 0 10px">Pick any wallpaper you love. Screenshots are fine: the menu bar and dock are trimmed off for you.</p><label class="pill accent" style="cursor:pointer;display:inline-flex" id="anPick">Choose a picture<input id="anFile" type="file" accept="image/*" hidden></label></div>' +
       '<div><h4>Describe how it should move</h4><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="anAi" maxlength="140" placeholder="e.g. twinkling stars and falling snow" style="flex:1;min-width:150px;padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit"><button class="pill line" id="anAiGo" type="button">Make it move</button></div><small class="muted" id="anAiNote"></small></div>' +
+      '<div><h4>Fit the picture</h4><div class="acts"><button class="pill line" id="anFit" type="button">Auto-fit picture</button><button class="pill line" id="anMac" type="button">Remove menu bar &amp; dock</button></div><div class="sl"><div><span>Trim top</span><span id="anVt"></span></div><input type="range" id="anTt" min="0" max="20" step=".5"></div><div class="sl"><div><span>Trim bottom</span><span id="anVb"></span></div><input type="range" id="anTb" min="0" max="25" step=".5"></div><div class="sl"><div><span>Trim sides</span><span id="anVl"></span></div><input type="range" id="anTl" min="0" max="20" step=".5"></div><small class="muted" id="anFitNote">Auto-fit crops out a menu bar and dock if it finds them, and centres on the bright part of your picture.</small></div>' +
       '<div><h4>Looks</h4><div class="chips" id="anPre"></div></div>' +
       '<div><h4>Effects</h4><div class="acts" id="anFx"></div><div class="acts" style="margin-top:8px"><select class="pill line" id="anFall" aria-label="Weather"></select><button class="pill line" id="anWater" type="button">Water shimmer</button></div></div>' +
       '<div class="sl"><div><span>Strength</span><span id="anVd"></span></div><input type="range" id="anD" min="0" max="100"></div>' +
@@ -3019,12 +3035,16 @@ function initAnimate() {
       '<div class="acts"><button class="pill accent" id="anSave" type="button">Save to collection</button><button class="pill line" id="anLoop" type="button">Loop video</button><button class="pill line" id="anLive" type="button">Live file (.html)</button><button class="pill line" id="anStill" type="button">Still image</button></div>' +
       '<p class="muted" id="anNote" style="margin:0">Loop video is a seamless 16 second mp4 that apps like Wallspace, Plash and Lively can use.</p></div>' +
       '<div class="stagebig"><div style="width:100%;display:flex;flex-direction:column;align-items:center"><div class="stagetop"><div class="kick" id="anName" style="align-self:center">Nothing yet</div><div class="seg" id="anDev"><button data-d="phone">Phone</button><button data-d="desk" class="on">Desktop</button></div></div><div id="anStage" style="width:100%;display:grid;place-items:center"></div></div></div></div>';
-    $('#anFile').onchange = e => { const f = e.target.files && e.target.files[0]; if (!f) return; const im = new Image(); im.onload = () => { window.__photo = im; AN.img = im; AN.name = (f.name || '').replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' ').trim().slice(0, 30) || 'Animated photo'; AN.saved = false; try { AN.colors = paletteFromImage(im); } catch (x) {} anBuild(); toast('Your picture is moving.'); }; im.onerror = () => toast('Could not open that image.'); im.src = URL.createObjectURL(f); e.target.value = ''; };
+    $('#anFile').onchange = e => { const f = e.target.files && e.target.files[0]; if (!f) return; const im = new Image(); im.onload = () => { window.__photo = im; AN.img = im; AN.name = (f.name || '').replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' ').trim().slice(0, 30) || 'Animated photo'; AN.saved = false; try { AN.colors = paletteFromImage(im); } catch (x) {} try { const r = plDetect(im); AN.trim = r.trim.slice(); AN.focus = r.focus.slice(); } catch (x) {} anBuild(); toast('Your picture is moving.'); }; im.onerror = () => toast('Could not open that image.'); im.src = URL.createObjectURL(f); e.target.value = ''; };
     const sl = (id, vid, key, fmt) => { const r = $(id); r.oninput = () => { AN[key] = +r.value; AN.saved = false; $(vid).textContent = fmt(AN[key]); }; };
     sl('#anD', '#anVd', 'detail', v => v); sl('#anS', '#anVs', 'speed', v => (v / 100).toFixed(2).replace(/0$/, '') + '×'); sl('#anH', '#anVh', 'horizon', v => v + '%');
     AN_FX.forEach(([k, l]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'pill line'; b.dataset.k = k; b.onclick = () => { AN.fx[k] = AN.fx[k] ? 0 : 1; AN.saved = false; anSync(); }; $('#anFx').appendChild(b); });
     AN_FALL.forEach(([v, l]) => { const o = document.createElement('option'); o.value = v; o.textContent = l; $('#anFall').appendChild(o); }); $('#anFall').onchange = () => { AN.fall = $('#anFall').value; AN.saved = false; };
     AN_PRESETS.forEach(([n, c]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = n; b.onclick = () => { AN.fx = Object.assign({}, c.fx); AN.fall = c.fall; AN.detail = c.detail; AN.speed = c.speed; AN.saved = false; anSync(); }; $('#anPre').appendChild(b); });
+    const tr = (id, vid, idx, both) => { const r = $(id); r.oninput = () => { const v = +r.value / 100; if (both) { AN.trim[2] = v; AN.trim[3] = v; } else AN.trim[idx] = v; AN.saved = false; $(vid).textContent = r.value + '%'; }; };
+    tr('#anTt', '#anVt', 0); tr('#anTb', '#anVb', 1); tr('#anTl', '#anVl', 0, true);
+    $('#anFit').onclick = () => { if (!AN.img) { toast('Choose a picture first.'); return; } const r = plDetect(AN.img); AN.trim = r.trim.slice(); AN.focus = r.focus.slice(); AN.saved = false; anSync(); $('#anFitNote').textContent = r.trim[0] || r.trim[1] ? 'Trimmed ' + (r.trim[0] ? 'the menu bar' : '') + (r.trim[0] && r.trim[1] ? ' and ' : '') + (r.trim[1] ? 'the dock' : '') + ', and centred on the bright part. Nudge the sliders if needed.' : 'No menu bar or dock found. Centred on the bright part of your picture.'; };
+    $('#anMac').onclick = () => { if (!AN.img) { toast('Choose a picture first.'); return; } AN.trim = [.027, .095, 0, 0]; AN.saved = false; anSync(); $('#anFitNote').textContent = 'Trimmed a standard Mac menu bar and dock. Nudge the sliders if needed.'; };
     $('#anWater').onclick = () => { AN.water = !AN.water; AN.saved = false; anSync(); };
     $('#anCalm').onclick = () => { AN.calm = !AN.calm; anSync(); };
     $$('#anDev button').forEach(b => b.onclick = () => { AN.dev = b.dataset.d; AN.size = null; anBuild(); });
@@ -3033,6 +3053,7 @@ function initAnimate() {
     $('#anAiGo').onclick = go; $('#anAi').onkeydown = e => { if (e.key === 'Enter') go(); };
     const need = () => { if (!AN.img) { toast('Choose a picture first.'); return false; } return true; };
     $('#anSave').onclick = anSave;
+    if (!TOUCH) $('#anLoop').after(loopQSel());
     $('#anLoop').onclick = () => { if (need()) recordLoop(anD(), AN.dev === 'phone' ? 'phone' : 'desk'); };
     $('#anLive').onclick = () => { if (need()) saveBlob(new Blob([liveHTML(anD())], { type: 'text/html' }), 'animated-photo-live.html'); };
     $('#anStill').onclick = () => { if (need()) download(anD(), AN.dev, $('#anSize').value); };
@@ -3043,6 +3064,7 @@ function initAnimate() {
 }
 function anSync() {
   $('#anD').value = AN.detail; $('#anVd').textContent = AN.detail; $('#anS').value = AN.speed; $('#anVs').textContent = (AN.speed / 100).toFixed(2).replace(/0$/, '') + '×'; $('#anH').value = AN.horizon; $('#anVh').textContent = AN.horizon + '%';
+  $('#anTt').value = AN.trim[0] * 100; $('#anVt').textContent = (AN.trim[0] * 100).toFixed(1).replace(/\.0$/, '') + '%'; $('#anTb').value = AN.trim[1] * 100; $('#anVb').textContent = (AN.trim[1] * 100).toFixed(1).replace(/\.0$/, '') + '%'; $('#anTl').value = AN.trim[2] * 100; $('#anVl').textContent = (AN.trim[2] * 100).toFixed(1).replace(/\.0$/, '') + '%';
   $$('#anFx button').forEach(b => { const l = AN_FX.find(x => x[0] === b.dataset.k)[1]; b.textContent = l + (AN.fx[b.dataset.k] ? ' ✓' : ''); }); $('#anFall').value = AN.fall;
   $('#anWater').textContent = AN.water ? 'Water shimmer ✓' : 'Water shimmer'; $('#anHz').hidden = !AN.water;
   $('#anCalm').hidden = AN.dev !== 'phone'; $('#anCalm').textContent = AN.calm ? 'Calm clock area ✓' : 'Calm clock area';
@@ -3060,7 +3082,7 @@ function anBuild() {
 if (location.hash.slice(1) === 'animate') initAnimate();
 
 /* ---------- local profile (name + picture), version check ---------- */
-const APP_VERSION = '3.28.0';
+const APP_VERSION = '3.29.0';
 (function () {
   const btn = $('#authBtn'), av = $('#authView'), box = $('#authActs');
   let P = LS.get('pg_profile', null);

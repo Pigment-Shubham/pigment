@@ -13,17 +13,19 @@ function plPrep(im) {
   stars.sort((p, q) => q[2] - p[2]); stars.length = Math.min(stars.length, 150);
   const bw = 64, bh = Math.max(16, Math.round(64 * im.height / im.width)), bc = makeCanvas(bw, bh), bx = bc.getContext('2d'); bx.drawImage(im, 0, 0, bw, bh);
   const bd = bx.getImageData(0, 0, bw, bh), q = bd.data; for (let i = 0; i < bw * bh; i++) { const v = (.2126 * q[i * 4] + .7152 * q[i * 4 + 1] + .0722 * q[i * 4 + 2]) / 255, k = Math.max(0, (v - .5) / .5); q[i * 4] *= k; q[i * 4 + 1] *= k; q[i * 4 + 2] *= k; } bx.putImageData(bd, 0, 0);
-  return im.__pl = { stars, bloom: bc, avg: r2h(r / n, g / n, b / n) };
+  let cx = 0, cy = 0, cw = 0; for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) { const v = Math.pow(L[y * W + xx], 4); cx += xx * v; cy += y * v; cw += v; }
+  return im.__pl = { stars, bloom: bc, avg: r2h(r / n, g / n, b / n), cx: cw ? cx / cw / W : .5, cy: cw ? cy / cw / H : .5 };
 }
 function drawPhotoLive(ctx, w, h, d, t, o) {
   ctx.fillStyle = d.colors[0]; ctx.fillRect(0, 0, w, h); const im = (d.photo && window.PHOTOS && window.PHOTOS[d.photo]) || window.__photo; if (!im || !im.width || im.complete === false) return;
   const fx = Object.assign({ stars: 1, glow: 1, mist: 1, fly: 1, sway: 1 }, o.fx || {}), P = plPrep(im), k = (o.detail == null ? 50 : o.detail) / 50, p = (t / 16) % 1, a = p * Math.PI * 2, s = Math.min(w, h);
-  const sc = Math.max(w / im.width, h / im.height) * (1.045 + .02 * Math.sin(a) * k * fx.sway), dw = im.width * sc, dh = im.height * sc, dx = (w - dw) / 2 + Math.sin(a) * w * .011 * k * fx.sway, dy = (h - dh) / 2 + Math.cos(a) * h * .007 * k * fx.sway;
-  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, dx, dy, dw, dh);
-  if (o.water) { const wy = h * (o.horizon || .66), step = Math.max(2, Math.round(h / 400)); for (let y = wy; y < h; y += step) { const u = (y - wy) / (h - wy), off = (Math.sin(u * 38 - a * 2) * .6 + Math.sin(u * 17 + a) * .4) * w * .0045 * (.15 + u) * k, sy = (y - dy) / sc; ctx.drawImage(im, 0, sy, im.width, step / sc, dx + off, y, dw, step + 1); } }
+  const tr = o.trim || [0, 0, 0, 0], sx = tr[2] * im.width, sy = tr[0] * im.height, sw = Math.max(8, im.width * (1 - tr[2] - tr[3])), sh = Math.max(8, im.height * (1 - tr[0] - tr[1])), foc = o.focus || [.5, .5];
+  const sc = Math.max(w / sw, h / sh) * (1.045 + .02 * Math.sin(a) * k * fx.sway), dw = sw * sc, dh = sh * sc, dx = (w - dw) * foc[0] + Math.sin(a) * w * .011 * k * fx.sway, dy = (h - dh) * foc[1] + Math.cos(a) * h * .007 * k * fx.sway;
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, sx, sy, sw, sh, dx, dy, dw, dh);
+  if (o.water) { const wy = h * (o.horizon || .66), step = Math.max(2, Math.round(h / 400)); for (let y = wy; y < h; y += step) { const u = (y - wy) / (h - wy), off = (Math.sin(u * 38 - a * 2) * .6 + Math.sin(u * 17 + a) * .4) * w * .0045 * (.15 + u) * k; ctx.drawImage(im, sx, sy + (y - dy) / sc, sw, step / sc, dx + off, y, dw, step + 1); } }
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  if (fx.glow) { ctx.globalAlpha = Math.min(.5, (.3 + .15 * Math.sin(a * 2)) * k); ctx.drawImage(P.bloom, dx, dy, dw, dh); ctx.globalAlpha = 1; }
-  if (fx.stars) P.stars.forEach((st, i) => { const tw = Math.pow(.5 + .5 * Math.sin(a * (1 + i % 3) + i * 1.7), 2), x = dx + st[0] * dw, y = dy + st[1] * dh, r = s / 300 * (1 + st[2] * 1.5), al = Math.min(1, 1.1 * tw * k);
+  if (fx.glow) { ctx.globalAlpha = Math.min(.5, (.3 + .15 * Math.sin(a * 2)) * k); ctx.drawImage(P.bloom, tr[2] * P.bloom.width, tr[0] * P.bloom.height, P.bloom.width * (1 - tr[2] - tr[3]), P.bloom.height * (1 - tr[0] - tr[1]), dx, dy, dw, dh); ctx.globalAlpha = 1; }
+  if (fx.stars) P.stars.forEach((st, i) => { const u0 = (st[0] - tr[2]) / (1 - tr[2] - tr[3]), v0 = (st[1] - tr[0]) / (1 - tr[0] - tr[1]); if (u0 < 0 || u0 > 1 || v0 < 0 || v0 > 1) return; const tw = Math.pow(.5 + .5 * Math.sin(a * (1 + i % 3) + i * 1.7), 2), x = dx + u0 * dw, y = dy + v0 * dh, r = s / 300 * (1 + st[2] * 1.5), al = Math.min(1, 1.1 * tw * k);
     const g = ctx.createRadialGradient(x, y, 0, x, y, r * 3); g.addColorStop(0, rgba('#ffffff', al)); g.addColorStop(1, rgba('#ffffff', 0)); ctx.fillStyle = g; ctx.fillRect(x - r * 3, y - r * 3, r * 6, r * 6);
     if (i < 14) { ctx.strokeStyle = rgba('#ffffff', al * .6); ctx.lineWidth = Math.max(1, r * .22); ctx.beginPath(); ctx.moveTo(x - r * 5 * tw, y); ctx.lineTo(x + r * 5 * tw, y); ctx.moveTo(x, y - r * 5 * tw); ctx.lineTo(x, y + r * 5 * tw); ctx.stroke(); } });
   const tint = mix(P.avg, '#ffffff', .5);
@@ -35,4 +37,15 @@ function drawPhotoLive(ctx, w, h, d, t, o) {
       else if (kind === 'embers') { const y = h - (((by + p * sp) % 1) + 1) % 1 * h, x = bx * w + Math.sin(a * 3 + ph) * w * .02, r = s / 240 * sz, g = ctx.createRadialGradient(x, y, 0, x, y, r * 3); g.addColorStop(0, rgba('#ffb060', .9 * Math.min(1, k))); g.addColorStop(1, rgba('#ff5a20', 0)); ctx.fillStyle = g; ctx.fillRect(x - r * 3, y - r * 3, r * 6, r * 6); }
       else { const y = (((by + p * sp) % 1) + 1) % 1 * h, x = bx * w + Math.sin(a * 2 + ph) * w * .04, r = s / 120 * sz; ctx.save(); ctx.translate(x, y); ctx.rotate(a * sp + ph); ctx.fillStyle = rgba('#ffc2d4', .7 * Math.min(1, k)); ctx.beginPath(); ctx.ellipse(0, 0, r, r * .5, 0, 0, 7); ctx.fill(); ctx.restore(); } } }
   ctx.restore();
+}
+/* find a screenshot's menu bar and dock, and where the picture's bright subject sits */
+function plDetect(im) {
+  const W = 360, H = Math.max(60, Math.round(360 * im.height / im.width)), c = makeCanvas(W, H), x = c.getContext('2d'); x.drawImage(im, 0, 0, W, H); const px = x.getImageData(0, 0, W, H).data, L = new Float32Array(W * H);
+  for (let i = 0; i < W * H; i++) L[i] = (.2126 * px[i * 4] + .7152 * px[i * 4 + 1] + .0722 * px[i * 4 + 2]) / 255;
+  const E = new Float32Array(H); for (let y = 0; y < H; y++) { let e = 0; for (let xx = 1; xx < W; xx++) e += Math.abs(L[y * W + xx] - L[y * W + xx - 1]); E[y] = e / W; }
+  const mid = Array.from(E.slice(Math.round(H * .12), Math.round(H * .5))).sort((p, q) => p - q), M = mid[Math.floor(mid.length / 2)] || 0, thr = Math.max(M * 2.4, .012);
+  let top = 0; for (let y = 0; y < H * .07; y++) if (E[y] > thr) top = y + 1;
+  let bottom = 0; if (im.width / im.height > 1.2) for (let y = Math.round(H * .82); y < H * .985; y++) { let run = 0; for (let j = 0; j < 6 && y + j < H; j++) if (E[y + j] > thr) run++; if (run >= 4) { bottom = (H - y) / H + .014; break; } }
+  const t = top ? Math.max(top / H + .006, .024) : 0;
+  const P = plPrep(im); return { trim: [t, bottom, 0, 0], focus: [Math.min(1, Math.max(0, .3 + P.cx * .4)), Math.min(1, Math.max(0, .3 + P.cy * .4))] };
 }

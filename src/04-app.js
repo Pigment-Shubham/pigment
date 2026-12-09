@@ -105,9 +105,11 @@ function mp4Mux(S, desc, W, H, fps) {
   const moov = mkMoov(ftyp.length + mkMoov(0).length + 8); /* moov first (fast-start) so uploaders and players can read it straight away */
   return new Blob([ftyp, moov, mdat], { type: 'video/mp4' });
 }
+const loopQ = () => { try { return localStorage.getItem('pg_loopq') || 'compat'; } catch (e) { return 'compat'; } };
+function loopQSel() { const sel = document.createElement('select'); sel.className = 'pill line sm'; sel.title = 'Loop video size'; sel.setAttribute('aria-label', 'Loop video size'); [['compat', 'Wallspace-ready 1080p'], ['1440', 'Sharp 1440p'], ['4k', 'Ultra 4K']].forEach(([v, l]) => { const o = document.createElement('option'); o.value = v; o.textContent = l; sel.appendChild(o); }); sel.value = loopQ(); sel.onchange = () => { try { localStorage.setItem('pg_loopq', sel.value); } catch (e) {} document.querySelectorAll('select[aria-label="Loop video size"]').forEach(x => x.value = sel.value); }; return sel; }
 async function recordLoop(d, dev) {
-  if (recording) return; const [W, H] = dev === 'phone' ? [1080, 2340] : [3840, 2160], mo = { menubar: dev !== 'phone' }, FPS = 30, LEN = LOOP / clamp((d.o && d.o.speed) || 1, .25, 2), N = Math.round(LEN * FPS);
-  let cfg = null; if (window.VideoEncoder && window.VideoFrame) { for (const codec of ['avc1.640033', 'avc1.4d0033']) { try { const c = { codec, width: W, height: H, bitrate: dev === 'phone' ? 8e6 : 16e6, framerate: FPS, avc: { format: 'avc' } }; if ((await VideoEncoder.isConfigSupported(c)).supported) { cfg = c; break; } } catch (e) {} } }
+  if (recording) return; const q = loopQ(), [W, H] = dev === 'phone' ? [1080, 2340] : q === '4k' ? [3840, 2160] : q === '1440' ? [2560, 1440] : [1920, 1080], mo = { menubar: dev !== 'phone' }, FPS = 30, LEN = LOOP / clamp((d.o && d.o.speed) || 1, .25, 2), N = Math.round(LEN * FPS);
+  let cfg = null; if (window.VideoEncoder && window.VideoFrame) { for (const codec of (W * H > 8e6 || H > 2000 || q !== 'compat' ? ['avc1.640033', 'avc1.4d0033', 'avc1.640032'] : ['avc1.64002A', 'avc1.4d002A', 'avc1.640032'])) { try { const c = { codec, width: W, height: H, bitrate: dev === 'phone' ? 8e6 : q === '4k' ? 16e6 : q === '1440' ? 10e6 : 8e6, framerate: FPS, avc: { format: 'avc' } }; if ((await VideoEncoder.isConfigSupported(c)).supported) { cfg = c; break; } } catch (e) {} } }
   if (!cfg) return recordLoopLegacy(d, dev);
   recording = true; const c = makeCanvas(W, H), ctx = c.getContext('2d'), S = []; let desc = null, fail = null;
   try {
@@ -141,7 +143,7 @@ function liveBox(getD, getDev) {
   const a = document.createElement('div'); a.className = 'acts';
   const f = document.createElement('button'); f.className = 'pill sm'; f.textContent = 'Live file (.html)'; f.onclick = () => saveBlob(new Blob([liveHTML(getD())], { type: 'text/html' }), slug(getD().name) + '-live.html');
   if (!TOUCH) a.appendChild(f);
-  if (styleOf(d.style)[3]) { const v = document.createElement('button'); v.className = 'pill line sm'; v.textContent = TOUCH ? 'Save loop video' : 'Seamless loop video'; v.onclick = () => recordLoop(getD(), getDev()); a.appendChild(v); }
+  if (styleOf(d.style)[3]) { const v = document.createElement('button'); v.className = 'pill line sm'; v.textContent = TOUCH ? 'Save loop video' : 'Seamless loop video'; v.onclick = () => recordLoop(getD(), getDev()); a.appendChild(v); if (!TOUCH) a.appendChild(loopQSel()); }
   box.append(b, p, a); return box;
 }
 function setAccent(d) { const c = d.colors.slice(1).sort((a, b) => Math.abs(lum(a) - .5) - Math.abs(lum(b) - .5))[0]; document.documentElement.style.setProperty('--accent', c); }

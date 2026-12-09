@@ -1,3 +1,7 @@
+## 3.29.0 – Wallspace-ready loops and auto-fit
+- Loop videos now default to a Wallspace-ready 1080p (H.264, fast-start, 8 Mbps); Sharp 1440p and Ultra 4K are one click away.
+- Animate auto-fits your picture: trims a screenshot's menu bar and dock, centres on the bright part, with trim sliders and one-tap buttons.
+
 ## 3.28.0 – Get the apps
 - Home page now links to the apps that play live wallpapers: Wallspace for Mac and WinDynamicDesktop for Windows. Your own computer is highlighted.
 
