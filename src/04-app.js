@@ -107,6 +107,22 @@ function mp4Mux(S, desc, W, H, fps) {
 }
 const loopQ = () => { try { return localStorage.getItem('pg_loopq') || 'compat'; } catch (e) { return 'compat'; } };
 function loopQSel() { const sel = document.createElement('select'); sel.className = 'pill line sm'; sel.title = 'Loop video size'; sel.setAttribute('aria-label', 'Loop video size'); [['compat', 'Wallspace-ready 1080p'], ['1440', 'Sharp 1440p'], ['4k', 'Ultra 4K']].forEach(([v, l]) => { const o = document.createElement('option'); o.value = v; o.textContent = l; sel.appendChild(o); }); sel.value = loopQ(); sel.onchange = () => { try { localStorage.setItem('pg_loopq', sel.value); } catch (e) {} document.querySelectorAll('select[aria-label="Loop video size"]').forEach(x => x.value = sel.value); }; return sel; }
+
+/* ----- loop video check: size, resolution, and a plain warning if an app might refuse it ----- */
+function loopReport(r) {
+  try {
+    const mb = r.size / 1048576, warn = [];
+    if (r.ext !== 'mp4') warn.push('This browser made a .webm file. Wallspace and most apps want an MP4, so try Safari or Chrome on a recent version.');
+    if (mb > 60) warn.push('This file is large (' + Math.round(mb) + ' MB). If an app rejects it, switch the size menu to Wallspace-ready 1080p and export again.');
+    else if (r.W * r.H > 4e6 && r.dev !== 'phone') warn.push('This is a high-resolution file. If an app rejects it, switch the size menu to Wallspace-ready 1080p.');
+    if (r.legacy && r.ext === 'mp4') warn.push('Made with the browser recorder, which can be less compatible. Safari or Chrome usually give a better file.');
+    let c = document.getElementById('loopCard'); if (!c) { c = document.createElement('div'); c.id = 'loopCard'; c.setAttribute('role', 'status'); c.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom,0px));width:min(520px,calc(100vw - 32px));background:var(--fg);color:var(--onfg);border-radius:20px;padding:16px 18px;z-index:90;box-shadow:0 10px 40px rgba(0,0,0,.3);font-size:14px;line-height:1.45'; document.body.appendChild(c); }
+    c.textContent = ''; const h = document.createElement('b'); h.textContent = warn.length ? 'Loop video ready, with a note' : 'Loop video ready'; const p = document.createElement('div'); p.style.cssText = 'margin-top:4px;opacity:.85'; p.textContent = r.W + ' × ' + r.H + ', ' + Math.round(r.LEN) + ' seconds, ' + (mb < 1 ? Math.round(r.size / 1024) + ' KB' : mb.toFixed(1) + ' MB') + ', ' + r.ext.toUpperCase() + (warn.length ? '' : '. Should work with Wallspace.'); c.append(h, p);
+    warn.forEach(w => { const q = document.createElement('div'); q.style.cssText = 'margin-top:6px'; q.textContent = w; c.appendChild(q); });
+    const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:8px;margin-top:12px;flex-wrap:wrap'; const g = document.createElement('a'); g.className = 'pill sm'; g.style.cssText = 'background:var(--bg);color:var(--fg)'; g.href = '#setup'; g.textContent = 'How to set it up'; g.onclick = () => { c.remove(); }; const x = document.createElement('button'); x.type = 'button'; x.className = 'pill line sm'; x.style.cssText = 'color:inherit;border-color:currentColor'; x.textContent = 'Close'; x.onclick = () => c.remove(); row.append(g, x); c.appendChild(row);
+    clearTimeout(loopReport.t); loopReport.t = setTimeout(() => { if (c.parentNode) c.remove(); }, 20000);
+  } catch (e) {}
+}
 async function recordLoop(d, dev) {
   if (recording) return; const q = loopQ(), [W, H] = dev === 'phone' ? [1080, 2340] : q === '4k' ? [3840, 2160] : q === '1440' ? [2560, 1440] : [1920, 1080], mo = { menubar: dev !== 'phone' }, FPS = 30, LEN = LOOP / clamp((d.o && d.o.speed) || 1, .25, 2), N = Math.round(LEN * FPS);
   let cfg = null; if (window.VideoEncoder && window.VideoFrame) { for (const codec of (W * H > 8e6 || H > 2000 || q !== 'compat' ? ['avc1.640033', 'avc1.4d0033', 'avc1.640032'] : ['avc1.64002A', 'avc1.4d002A', 'avc1.640032'])) { try { const c = { codec, width: W, height: H, bitrate: dev === 'phone' ? 8e6 : q === '4k' ? 16e6 : q === '1440' ? 10e6 : 8e6, framerate: FPS, avc: { format: 'avc' } }; if ((await VideoEncoder.isConfigSupported(c)).supported) { cfg = c; break; } } catch (e) {} } }
@@ -122,18 +138,20 @@ async function recordLoop(d, dev) {
   } catch (e) { recording = false; toast('That encoder failed, trying the other way…'); return recordLoopLegacy(d, dev); }
   recording = false; const vb = mp4Mux(S, desc, W, H, FPS), vn = slug(d.name) + '-loop-' + (dev === 'phone' ? 'iphone' : 'macbook') + '.mp4';
   if (TOUCH) readySheet(vb, vn, 'Your loop video is ready.'); else await saveBlob(vb, vn);
+  loopReport({ size: vb.size, W, H, LEN, ext: vn.split('.').pop(), dev, q });
 }
 async function recordLoopLegacy(d, dev) {
-  if (recording) return; const [W, H] = dev === 'phone' ? [1080, 2340] : [3840, 2160], mo = { menubar: dev !== 'phone' };
+  if (recording) return; const q = loopQ(), [W, H] = dev === 'phone' ? [1080, 2340] : q === '4k' ? [3840, 2160] : q === '1440' ? [2560, 1440] : [1920, 1080], mo = { menubar: dev !== 'phone' };
   const mt = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
   if (!mt) { toast('This browser cannot record video. Use the live file instead.'); return; }
-  const LEN = LOOP / clamp((d.o && d.o.speed) || 1, .25, 2); recording = true; const c = makeCanvas(W, H), ctx = c.getContext('2d'), rec = new MediaRecorder(c.captureStream(30), { mimeType: mt, videoBitsPerSecond: dev === 'phone' ? 8e6 : 20e6 }), chunks = [];
+  const LEN = LOOP / clamp((d.o && d.o.speed) || 1, .25, 2); recording = true; const c = makeCanvas(W, H), ctx = c.getContext('2d'), rec = new MediaRecorder(c.captureStream(30), { mimeType: mt, videoBitsPerSecond: dev === 'phone' ? 8e6 : q === '4k' ? 20e6 : q === '1440' ? 12e6 : 8e6 }), chunks = [];
   rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); }; const done = new Promise(r => { rec.onstop = r; });
   toast('Recording a ' + Math.round(LEN) + '-second loop. Keep this tab open.'); render(ctx, W, H, d, 0, mo); rec.start(); const t0 = performance.now();
   await new Promise(res => { (function loop(now) { const el = (now - t0) / 1000; if (el >= LEN) { res(); return; } render(ctx, W, H, d, el, mo); requestAnimationFrame(loop); })(performance.now()); });
   rec.stop(); await done; recording = false;
   const vb = new Blob(chunks, { type: mt.split(';')[0] }), vn = slug(d.name) + '-loop-' + (dev === 'phone' ? 'iphone' : 'macbook') + (mt.startsWith('video/mp4') ? '.mp4' : '.webm');
   if (TOUCH) readySheet(vb, vn, 'Your loop video is ready.'); else await saveBlob(vb, vn);
+  loopReport({ size: vb.size, W, H, LEN, ext: vn.split('.').pop(), dev, q, legacy: true });
 }
 function liveBox(getD, getDev) {
   const d = getD(); if (!styleOf(d.style)[3]) return null;

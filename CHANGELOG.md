@@ -1,3 +1,8 @@
+## 3.30.0 – Loop video check and install guides
+- After a loop video exports, a card shows its size, resolution and length and warns if an app like Wallspace might refuse it.
+- Set up guide rewritten with Wallspace (Mac), Plash, Lively and WinDynamicDesktop steps and download links; the loop card links straight to it.
+- The browser-recorder fallback now honours the size menu too.
+
 ## 3.29.0 – Wallspace-ready loops and auto-fit
 - Loop videos now default to a Wallspace-ready 1080p (H.264, fast-start, 8 Mbps); Sharp 1440p and Ultra 4K are one click away.
 - Animate auto-fits your picture: trims a screenshot's menu bar and dock, centres on the bright part, with trim sliders and one-tap buttons.

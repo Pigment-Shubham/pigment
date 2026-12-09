@@ -2146,6 +2146,22 @@ function mp4Mux(S, desc, W, H, fps) {
 }
 const loopQ = () => { try { return localStorage.getItem('pg_loopq') || 'compat'; } catch (e) { return 'compat'; } };
 function loopQSel() { const sel = document.createElement('select'); sel.className = 'pill line sm'; sel.title = 'Loop video size'; sel.setAttribute('aria-label', 'Loop video size'); [['compat', 'Wallspace-ready 1080p'], ['1440', 'Sharp 1440p'], ['4k', 'Ultra 4K']].forEach(([v, l]) => { const o = document.createElement('option'); o.value = v; o.textContent = l; sel.appendChild(o); }); sel.value = loopQ(); sel.onchange = () => { try { localStorage.setItem('pg_loopq', sel.value); } catch (e) {} document.querySelectorAll('select[aria-label="Loop video size"]').forEach(x => x.value = sel.value); }; return sel; }
+
+/* ----- loop video check: size, resolution, and a plain warning if an app might refuse it ----- */
+function loopReport(r) {
+  try {
+    const mb = r.size / 1048576, warn = [];
+    if (r.ext !== 'mp4') warn.push('This browser made a .webm file. Wallspace and most apps want an MP4, so try Safari or Chrome on a recent version.');
+    if (mb > 60) warn.push('This file is large (' + Math.round(mb) + ' MB). If an app rejects it, switch the size menu to Wallspace-ready 1080p and export again.');
+    else if (r.W * r.H > 4e6 && r.dev !== 'phone') warn.push('This is a high-resolution file. If an app rejects it, switch the size menu to Wallspace-ready 1080p.');
+    if (r.legacy && r.ext === 'mp4') warn.push('Made with the browser recorder, which can be less compatible. Safari or Chrome usually give a better file.');
+    let c = document.getElementById('loopCard'); if (!c) { c = document.createElement('div'); c.id = 'loopCard'; c.setAttribute('role', 'status'); c.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom,0px));width:min(520px,calc(100vw - 32px));background:var(--fg);color:var(--onfg);border-radius:20px;padding:16px 18px;z-index:90;box-shadow:0 10px 40px rgba(0,0,0,.3);font-size:calc(14px*var(--ts,1));line-height:1.45'; document.body.appendChild(c); }
+    c.textContent = ''; const h = document.createElement('b'); h.textContent = warn.length ? 'Loop video ready, with a note' : 'Loop video ready'; const p = document.createElement('div'); p.style.cssText = 'margin-top:4px;opacity:.85'; p.textContent = r.W + ' × ' + r.H + ', ' + Math.round(r.LEN) + ' seconds, ' + (mb < 1 ? Math.round(r.size / 1024) + ' KB' : mb.toFixed(1) + ' MB') + ', ' + r.ext.toUpperCase() + (warn.length ? '' : '. Should work with Wallspace.'); c.append(h, p);
+    warn.forEach(w => { const q = document.createElement('div'); q.style.cssText = 'margin-top:6px'; q.textContent = w; c.appendChild(q); });
+    const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:8px;margin-top:12px;flex-wrap:wrap'; const g = document.createElement('a'); g.className = 'pill sm'; g.style.cssText = 'background:var(--bg);color:var(--fg)'; g.href = '#setup'; g.textContent = 'How to set it up'; g.onclick = () => { c.remove(); }; const x = document.createElement('button'); x.type = 'button'; x.className = 'pill line sm'; x.style.cssText = 'color:inherit;border-color:currentColor'; x.textContent = 'Close'; x.onclick = () => c.remove(); row.append(g, x); c.appendChild(row);
+    clearTimeout(loopReport.t); loopReport.t = setTimeout(() => { if (c.parentNode) c.remove(); }, 20000);
+  } catch (e) {}
+}
 async function recordLoop(d, dev) {
   if (recording) return; const q = loopQ(), [W, H] = dev === 'phone' ? [1080, 2340] : q === '4k' ? [3840, 2160] : q === '1440' ? [2560, 1440] : [1920, 1080], mo = { menubar: dev !== 'phone' }, FPS = 30, LEN = LOOP / clamp((d.o && d.o.speed) || 1, .25, 2), N = Math.round(LEN * FPS);
   let cfg = null; if (window.VideoEncoder && window.VideoFrame) { for (const codec of (W * H > 8e6 || H > 2000 || q !== 'compat' ? ['avc1.640033', 'avc1.4d0033', 'avc1.640032'] : ['avc1.64002A', 'avc1.4d002A', 'avc1.640032'])) { try { const c = { codec, width: W, height: H, bitrate: dev === 'phone' ? 8e6 : q === '4k' ? 16e6 : q === '1440' ? 10e6 : 8e6, framerate: FPS, avc: { format: 'avc' } }; if ((await VideoEncoder.isConfigSupported(c)).supported) { cfg = c; break; } } catch (e) {} } }
@@ -2161,18 +2177,20 @@ async function recordLoop(d, dev) {
   } catch (e) { recording = false; toast('That encoder failed, trying the other way…'); return recordLoopLegacy(d, dev); }
   recording = false; const vb = mp4Mux(S, desc, W, H, FPS), vn = slug(d.name) + '-loop-' + (dev === 'phone' ? 'iphone' : 'macbook') + '.mp4';
   if (TOUCH) readySheet(vb, vn, 'Your loop video is ready.'); else await saveBlob(vb, vn);
+  loopReport({ size: vb.size, W, H, LEN, ext: vn.split('.').pop(), dev, q });
 }
 async function recordLoopLegacy(d, dev) {
-  if (recording) return; const [W, H] = dev === 'phone' ? [1080, 2340] : [3840, 2160], mo = { menubar: dev !== 'phone' };
+  if (recording) return; const q = loopQ(), [W, H] = dev === 'phone' ? [1080, 2340] : q === '4k' ? [3840, 2160] : q === '1440' ? [2560, 1440] : [1920, 1080], mo = { menubar: dev !== 'phone' };
   const mt = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
   if (!mt) { toast('This browser cannot record video. Use the live file instead.'); return; }
-  const LEN = LOOP / clamp((d.o && d.o.speed) || 1, .25, 2); recording = true; const c = makeCanvas(W, H), ctx = c.getContext('2d'), rec = new MediaRecorder(c.captureStream(30), { mimeType: mt, videoBitsPerSecond: dev === 'phone' ? 8e6 : 20e6 }), chunks = [];
+  const LEN = LOOP / clamp((d.o && d.o.speed) || 1, .25, 2); recording = true; const c = makeCanvas(W, H), ctx = c.getContext('2d'), rec = new MediaRecorder(c.captureStream(30), { mimeType: mt, videoBitsPerSecond: dev === 'phone' ? 8e6 : q === '4k' ? 20e6 : q === '1440' ? 12e6 : 8e6 }), chunks = [];
   rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); }; const done = new Promise(r => { rec.onstop = r; });
   toast('Recording a ' + Math.round(LEN) + '-second loop. Keep this tab open.'); render(ctx, W, H, d, 0, mo); rec.start(); const t0 = performance.now();
   await new Promise(res => { (function loop(now) { const el = (now - t0) / 1000; if (el >= LEN) { res(); return; } render(ctx, W, H, d, el, mo); requestAnimationFrame(loop); })(performance.now()); });
   rec.stop(); await done; recording = false;
   const vb = new Blob(chunks, { type: mt.split(';')[0] }), vn = slug(d.name) + '-loop-' + (dev === 'phone' ? 'iphone' : 'macbook') + (mt.startsWith('video/mp4') ? '.mp4' : '.webm');
   if (TOUCH) readySheet(vb, vn, 'Your loop video is ready.'); else await saveBlob(vb, vn);
+  loopReport({ size: vb.size, W, H, LEN, ext: vn.split('.').pop(), dev, q, legacy: true });
 }
 function liveBox(getD, getDev) {
   const d = getD(); if (!styleOf(d.style)[3]) return null;
@@ -2417,13 +2435,13 @@ try { const os = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgen
 /* ---------- appearance (theme + background) and the set-up guide ---------- */
 function initSetup() {
   const T = {
-    iphone: [['Pick a wallpaper', 'Open one in Pigment, choose iPhone, then tap Save image (or Download). It saves at full resolution.'], ['Add it in Settings', 'On your iPhone open Settings, then Wallpaper, then Add New Wallpaper, then Photos, and choose the image.'], ['Set it', 'Tap Add, then Set as Wallpaper Pair (or customise Lock Screen and Home Screen separately).']],
-    mac: [['Still wallpaper', 'Download it, then open System Settings, then Wallpaper, then Add Photo and choose the file.'], ['Live wallpaper', 'Install Plash, a free app that shows a web page as your wallpaper. In Pigment open a live wallpaper and tap "Live file (.html)".'], ['Add it to Plash', 'Open Plash from the menu bar, choose Add, and pick the downloaded .html file. It runs behind your windows.'], ['Screensaver', 'Open the Screensaver tab, pick your styles and choose Download screensaver file. Full steps for Mac and Windows are on that tab. The short version: install the free WebViewScreenSaver app, drag the file to your home folder, copy its pathname (Option and right-click in Finder), then in System Settings, Screen Saver, choose WebViewScreenSaver and add file:// plus the path as the address, with the time set to -1. On Windows use the free Lively Wallpaper app instead.']],
-    win: [['Still wallpaper', 'Download it, then right-click the image and choose Set as desktop background.'], ['Live wallpaper', 'Install Lively Wallpaper, a free app from the Microsoft Store. In Pigment open a live wallpaper and tap "Live file (.html)" or "Seamless loop video".'], ['Add it to Lively', 'Open Lively, drag the downloaded file onto its window, then click it to set it as your wallpaper.']]
+    iphone: [['Pick a wallpaper', 'Open one in Pigment, choose iPhone, then tap Save image (or Download). It saves at full resolution.'], ['Add it in Settings', 'On your iPhone open Settings, then Wallpaper, then Add New Wallpaper, then Photos, and choose the image.'], ['Set it', 'Tap Add, then Set as Wallpaper Pair (or customise Lock Screen and Home Screen separately).'], ['Want it to move?', 'iPhone only allows still images for custom wallpapers. A loop video saved to Photos can sometimes be turned into a Live Photo with a converter app, but whether it works as a wallpaper depends on your iOS version.']],
+    mac: [['Live wallpaper with Wallspace (best for videos)', 'In Pigment open a live wallpaper, or animate your own picture on the Animate tab, and download the Loop video. Leave the size on Wallspace-ready 1080p.', 'https://wallspace.app/', 'Get Wallspace'], ['Add it in Wallspace', 'Open Wallspace, choose the MP4 file you downloaded, and it sets as your desktop (and lock screen). If it will not upload, re-export at Wallspace-ready 1080p and check the file is an .mp4.'], ['Still wallpaper', 'Download it, then open System Settings, then Wallpaper, then Add Photo and choose the file.'], ['Live wallpaper with Plash (web pages)', 'Install Plash, a free app that shows a web page as your wallpaper. In Pigment tap "Live file (.html)", then open Plash from the menu bar, choose Add, and pick the .html file. It runs behind your windows.', 'https://sindresorhus.com/plash', 'Get Plash'], ['Screensaver', 'Open the Screensaver tab, pick your styles and choose Download screensaver file. Full steps for Mac and Windows are on that tab. The short version: install the free WebViewScreenSaver app, drag the file to your home folder, copy its pathname (Option and right-click in Finder), then paste it into the screensaver options.']],
+    win: [['Still wallpaper', 'Download it, then right-click the image and choose Set as desktop background.'], ['Live wallpaper with Lively', 'Install Lively Wallpaper, a free app from the Microsoft Store. In Pigment download the "Seamless loop video" or "Live file (.html)" for a live wallpaper.', 'https://github.com/rocksdanister/lively', 'Get Lively'], ['Add it to Lively', 'Open Lively, drag the downloaded file onto its window, then click it to set it as your wallpaper.'], ['Changes through the day', 'WinDynamicDesktop swaps wallpaper images with the time of day, like a Mac dynamic desktop. It works with still images, not videos.', 'https://github.com/t1m0thyj/WinDynamicDesktop', 'Get WinDynamicDesktop']]
   };
-  const note = { iphone: 'iPhone only allows still images for custom wallpapers, so live styles are saved as a still.', mac: 'Plash and Lively are separate free apps made by other people, not by Pigment.', win: 'Plash and Lively are separate free apps made by other people, not by Pigment.' };
+  const note = { iphone: 'iPhone only allows still images for custom wallpapers, so live styles are saved as a still.', mac: 'Wallspace, Plash and Lively are separate apps made by other people, not by Pigment.', win: 'Lively and WinDynamicDesktop are separate apps made by other people, not by Pigment.' };
   const body = $('#setupBody'), tabs = $$('#setupTabs .chip');
-  const show = k => { tabs.forEach(b => b.classList.toggle('on', b.dataset.s === k)); body.textContent = ''; T[k].forEach(([h, p], i) => { const s = document.createElement('div'); s.className = 'step'; const n = document.createElement('b'); n.className = 'n'; n.textContent = i + 1; const d = document.createElement('div'); const t = document.createElement('b'); t.textContent = h; const q = document.createElement('p'); q.textContent = p; d.append(t, q); s.append(n, d); body.appendChild(s); }); const nt = document.createElement('p'); nt.className = 'note'; nt.textContent = note[k]; body.appendChild(nt); };
+  const show = k => { tabs.forEach(b => b.classList.toggle('on', b.dataset.s === k)); body.textContent = ''; T[k].forEach(([h, p, url, lab], i) => { const s = document.createElement('div'); s.className = 'step'; const n = document.createElement('b'); n.className = 'n'; n.textContent = i + 1; const d = document.createElement('div'); const t = document.createElement('b'); t.textContent = h; const q = document.createElement('p'); q.textContent = p; d.append(t, q); if (url) { const l = document.createElement('a'); l.className = 'pill sm'; l.href = url; l.target = '_blank'; l.rel = 'noopener'; l.textContent = lab; l.style.marginTop = '8px'; d.appendChild(l); } s.append(n, d); body.appendChild(s); }); const nt = document.createElement('p'); nt.className = 'note'; nt.textContent = note[k]; body.appendChild(nt); };
   tabs.forEach(b => b.onclick = () => show(b.dataset.s)); const ua = navigator.userAgent; show(/iPhone|iPad/.test(ua) ? 'iphone' : /Windows/.test(ua) ? 'win' : /Mac/.test(ua) ? 'mac' : 'iphone');
 }
 (function () {
@@ -3082,7 +3100,7 @@ function anBuild() {
 if (location.hash.slice(1) === 'animate') initAnimate();
 
 /* ---------- local profile (name + picture), version check ---------- */
-const APP_VERSION = '3.29.0';
+const APP_VERSION = '3.30.0';
 (function () {
   const btn = $('#authBtn'), av = $('#authView'), box = $('#authActs');
   let P = LS.get('pg_profile', null);
