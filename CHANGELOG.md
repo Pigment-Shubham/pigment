@@ -1,3 +1,8 @@
+## 3.31.0 – Emoji page
+- New Emoji page: one big, sharp vector emoji. Pick a ready-made face, build your own (eyes, mouth, colour, blush, tear) or type any real emoji.
+- Motion: wobble, sway, spin, flip, bounce, glow, pulse rings and orbiting stars or hearts, with size and speed sliders.
+- Save to collection, loop video, live file and still image like everything else.
+
 ## 3.30.0 – Loop video check and install guides
 - After a loop video exports, a card shows its size, resolution and length and warns if an app like Wallspace might refuse it.
 - Set up guide rewritten with Wallspace (Mac), Plash, Lively and WinDynamicDesktop steps and download links; the loop card links straight to it.
